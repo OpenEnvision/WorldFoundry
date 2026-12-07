@@ -23,6 +23,7 @@ INFER_TENSOR_MANIFEST ?= tmp/inference-cpu-selection.json
 INFER_TENSOR_JUNIT ?= tmp/inference-cpu-contracts.xml
 STRICT_TEST_RUNNER = $(PYTHON) tests/manual/validate_junit_contract.py run
 PUBLIC_GATE_CONTRACTS = \
+	tests/evaluation/embodied/test_duort_policy_adapter.py \
 	tests/evaluation/execution/test_stevo_bench_eval_utils.py \
 	tests/evaluation/test_source_cache.py \
 	tests/eval_core/test_videoverse_local_vlm.py \

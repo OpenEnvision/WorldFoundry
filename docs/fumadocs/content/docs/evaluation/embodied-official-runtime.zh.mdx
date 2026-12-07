@@ -170,6 +170,8 @@ Rollout 前建议记录：benchmark ID、上游 commit、simulator 版本、data
 
 评测 policy 时，把 eval config 里的 `model_id` 设为已配置的 VLA policy，或通过 `server.url` 指向 external policy server；policy 返回 `{"token": "forward"}` 或等价离散 action 即可。
 
+对于 [DuoRT](https://github.com/duort-project/duort) 支持的双系统 VLA 模型（`openpi` / `pi0.5`、`gr00t`、`lingbot-vla-v2` 与 `smolvla`），在当前 CUDA 环境已安装 `duort` 时，可在 `wf embodied run` 或 `wf embodied serve` 的 `model_parameters` 中设置 `runtime_backend: duort`，在不影响默认模型运行时的前提下启用基于 CUDA Graph 的动作块复规划或异步执行（`async_slow: true`）。
+
 ---
 
 ## 发版维护说明

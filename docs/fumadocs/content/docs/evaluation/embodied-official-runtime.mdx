@@ -166,6 +166,8 @@ Before rollout, record: benchmark ID, upstream commit, simulator versions, datas
 
 To evaluate a policy, set `model_id` in the eval config to a configured VLA policy, or point `server.url` at an external policy server. The policy can return `{"token": "forward"}` or an equivalent discrete action payload.
 
+For dual-system VLA policies supported by [DuoRT](https://github.com/duort-project/duort) (`openpi` / `pi0.5`, `gr00t`, `lingbot-vla-v2`, and `smolvla`), you can optionally pass `runtime_backend: duort` in `model_parameters` for `wf embodied run` or `wf embodied serve` when `duort` is installed in the CUDA environment, enabling CUDA-Graph chunked or asynchronous execution (`async_slow: true`) without changing default model runtimes.
+
 ---
 
 ## Maintainer notes

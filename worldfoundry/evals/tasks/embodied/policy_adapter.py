@@ -233,6 +233,21 @@ def build_policy_adapter(
 
     normalized_id = _normalize_model_id(normalized_id)
     runtime_config = _load_runtime_config(normalized_id)
+    explicit_runtime = params.get("runtime_backend")
+    if explicit_runtime in (None, ""):
+        explicit_runtime = params.get("backend")
+    if explicit_runtime not in (None, ""):
+        selected_runtime = str(explicit_runtime).strip()
+    else:
+        cfg_runtime = runtime_config.get("runtime_backend")
+        if cfg_runtime in (None, ""):
+            cfg_runtime = runtime_config.get("backend")
+        selected_runtime = str(cfg_runtime or "").strip()
+    if selected_runtime.lower() == "duort":
+        from worldfoundry.evals.tasks.embodied.adapters.duort_adapter import DuoRTPolicyAdapter
+
+        return DuoRTPolicyAdapter(normalized_id, params)
+
     backend = str(runtime_config.get("backend") or params.get("backend") or "").strip()
     policy_target = str(runtime_config.get("policy_target") or params.get("policy_target") or "").strip()
 
