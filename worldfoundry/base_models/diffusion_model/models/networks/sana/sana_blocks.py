@@ -105,7 +105,16 @@ def t2i_modulate(x, shift, scale):
 class MultiHeadCrossAttention(nn.Module):
     """Caption (and optional image-embed) cross-attention over packed tokens."""
 
-    def __init__(self, d_model, num_heads, attn_drop=0.0, proj_drop=0.0, qk_norm=False, **block_kwargs):
+    def __init__(
+        self,
+        d_model,
+        num_heads,
+        attn_drop=0.0,
+        proj_drop=0.0,
+        qk_norm=False,
+        use_xformers: bool | None = None,
+        **block_kwargs,
+    ):
         super().__init__()
         assert d_model % num_heads == 0, "d_model must be divisible by num_heads"
 
@@ -124,6 +133,7 @@ class MultiHeadCrossAttention(nn.Module):
         else:
             self.q_norm = nn.Identity()
             self.k_norm = nn.Identity()
+        self.use_xformers = _xformers_available if use_xformers is None else bool(use_xformers and _xformers_available)
         self._cross_attn_backend: str = "torch"
         self._static_cross_kv: bool = False
         self._static_kv_cache: list[
@@ -140,6 +150,10 @@ class MultiHeadCrossAttention(nn.Module):
         self._fa3_calls: int = 0
         self._sdpa_calls: int = 0
         self._static_kv_hits: int = 0
+
+    def set_use_xformers(self, enabled: bool) -> None:
+        """Select the xFormers backend independently for text cross-attention."""
+        self.use_xformers = bool(enabled and _xformers_available)
 
     def reset_static_cross_kv(self) -> None:
         self._static_kv_cache.clear()
@@ -205,13 +219,13 @@ class MultiHeadCrossAttention(nn.Module):
     def forward(self, x, cond, mask=None):
         # query: img tokens; key/value: condition; mask: if padding tokens
         B, N, C = x.shape
-        first_dim = 1 if _xformers_available else B
+        first_dim = 1 if self.use_xformers else B
 
         q = self.q_linear(x)
         q = self.q_norm(q).view(first_dim, -1, self.num_heads, self.head_dim)
         k, v = self._project_kv(cond, first_dim, C)
 
-        if _xformers_available:
+        if self.use_xformers:
             attn_bias = None
             if mask is not None:
                 attn_bias = xformers.ops.fmha.BlockDiagonalMask.from_seqlens([N] * B, mask)

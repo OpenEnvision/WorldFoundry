@@ -462,6 +462,26 @@ def default_native_diffusion_registry() -> NativeDiffusionRegistry:
             "sana_wm_streaming_recipe",
             ("Efficient-Large-Model/SANA-WM_streaming",),
         ),
+        (
+            "sana-video-2.5",
+            ".sana_video25",
+            "sana_video25_recipe",
+            (
+                "sana-video2.5",
+                "sana-video25",
+                "sana-video-2.5-base",
+                "Efficient-Large-Model/SANA-Video_2.5",
+            ),
+        ),
+        (
+            "sana-video-2.5-fewstep",
+            ".sana_video25",
+            "sana_video25_fewstep_recipe",
+            (
+                "sana-video2.5-fewstep",
+                "sana-video25-fewstep",
+            ),
+        ),
     )
     for model_id, module_name, factory_name, aliases in entries:
         registry.register_lazy(

@@ -1,0 +1,27 @@
+# Inference reference configuration for SANA-Video 2.5 (768p + 32 kHz stereo audio).
+# Derived from NVlabs/Sana configs/sana_video25/SanaVideo25_768p.yaml
+# (commit f348d414272a80c3786f8236a7e7098d69dfe404), trimmed to inference fields.
+model:
+  model: SanaVideo25
+  load_from: hf://Efficient-Large-Model/SANA-Video_2.5/checkpoints/SANA_Video_2.5.safetensors
+  fewstep_load_from: hf://Efficient-Large-Model/SANA-Video_2.5/checkpoints/SANA_Video_2.5_fewstep.safetensors
+  text_encoder: hf://Efficient-Large-Model/SANA-Video_2.5/text_encoder
+  text_max_length: 1024
+  audio_vae: MiniMaxAI/MiniMax-H3
+vae:
+  vae_type: LTX2VAE_diffusers
+  vae_pretrained: Efficient-Large-Model/LTX-2.3-Diffusers
+  weight_dtype: bfloat16
+  vae_latent_dim: 128
+  vae_downsample_rate: 32
+  vae_stride: [8, 32, 32]
+  sample_posterior: false
+inference:
+  height: 768
+  width: 1344
+  duration: 5
+  fps: 24
+  base_steps: 30
+  fewstep_steps: 8
+  audio_sample_rate: 32000
+  audio_hop_length: 800

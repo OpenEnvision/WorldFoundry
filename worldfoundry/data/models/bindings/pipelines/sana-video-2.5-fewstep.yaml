@@ -1,0 +1,14 @@
+schema_version: 2
+binding_id: sana-video-2.5-fewstep
+model_id: sana-video-2.5-fewstep
+runner: worldfoundry.pipeline
+pipeline:
+  target: worldfoundry.pipelines.sana_video25.pipeline_sana_video25:SanaVideo25FewStepPipeline
+  loading:
+    method: from_pretrained
+    signature: unified
+  invocation:
+    mode: native_or_standard_invocation
+aliases:
+- sana-video2.5-fewstep
+- sana-video25-fewstep

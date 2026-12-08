@@ -718,6 +718,21 @@
       "worldfoundry/base_models/diffusion_model/models/networks/sana/**",
       "worldfoundry/pipelines/sana/pipeline_sana.py"
     ],
+    "native-sana-video-2.5": [
+      "worldfoundry/pipelines/sana_video25/**",
+      "worldfoundry/base_models/diffusion_model/models/autoencoders/sana/audio_video.py",
+      "worldfoundry/base_models/diffusion_model/models/denoisers/sana_video25.py",
+      "worldfoundry/base_models/diffusion_model/models/encoders/sana/av_prompt.py",
+      "worldfoundry/base_models/diffusion_model/models/encoders/sana/qwen3_vl.py",
+      "worldfoundry/base_models/diffusion_model/models/initializers/sana_video25.py",
+      "worldfoundry/base_models/diffusion_model/models/networks/sana/sana_video2.py",
+      "worldfoundry/base_models/diffusion_model/models/networks/sana/sana_video2_blocks.py",
+      "worldfoundry/base_models/diffusion_model/models/networks/sana/sana_video25.py",
+      "worldfoundry/base_models/diffusion_model/recipes/sana_video25.py",
+      "worldfoundry/base_models/diffusion_model/runners/joint_multimodal.py",
+      "worldfoundry/base_models/diffusion_model/schedulers/sana_video25.py",
+      "worldfoundry/data/models/runtime/configs/sana/sana_video25/**"
+    ],
     "native-ltx-2.x": [
       "worldfoundry/base_models/diffusion_model/models/networks/ltx/**",
       "worldfoundry/pipelines/ltx2/pipeline_ltx2_3_i2v.py",
@@ -1465,6 +1480,12 @@
     ],
     "sana-streaming-bidirectional-2b-720p-checkpoint-replay": [
       "native-sana"
+    ],
+    "sana-video-2.5-checkpoint-replay": [
+      "native-sana-video-2.5"
+    ],
+    "sana-video-2.5-fewstep-checkpoint-replay": [
+      "native-sana-video-2.5"
     ],
     "wan2.1-checkpoint-replay": [
       "wan-video"

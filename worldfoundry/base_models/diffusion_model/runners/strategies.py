@@ -32,6 +32,12 @@ from .base import (
     Wan22DualExpertGuidanceRunner,
 )
 from .chunked import ChunkedAdditiveCacheRunner, ChunkedKVCacheRunner
+from .joint_multimodal import (
+    JointMultiModalComponents,
+    JointMultiModalDiffusionRunner,
+    MultiModalLatentInitializer,
+    MultiModalScheduler,
+)
 from .multistage import JointMultiStageDiffusionRunner, MultiStageComponents
 from .prefix_recompute import PrefixRecomputeRunner
 
@@ -326,6 +332,45 @@ def build_masked_latent_strategy(
     return build_standard_strategy(enriched)
 
 
+def build_joint_multimodal_strategy(
+    context: ExecutionBuildContext,
+) -> JointMultiModalDiffusionRunner:
+    """Single-stage joint multi-modal runner with per-modality clocks and CFG.
+
+    Required bindings match the five canonical roles: denoiser / conditioner /
+    latent_initializer / scheduler / decoder. Optional execution option
+    ``step_noise_seed_offset`` seeds the per-step RNG as ``seed + offset``.
+    """
+
+    if context.extensions:
+        raise ValueError("joint-multimodal execution does not support diffusion extensions")
+    required = {"denoiser", "conditioner", "latent_initializer", "scheduler", "decoder"}
+    bindings = context.recipe.execution.bindings
+    if set(bindings) != required:
+        raise ValueError(
+            "joint-multimodal execution requires the five canonical bindings: "
+            f"required={sorted(required)}; got={sorted(bindings)}"
+        )
+    bound = {role: context.components[key] for role, key in bindings.items()}
+    if not isinstance(bound["latent_initializer"], MultiModalLatentInitializer):
+        raise TypeError("joint-multimodal latent_initializer must subclass MultiModalLatentInitializer")
+    if not isinstance(bound["scheduler"], MultiModalScheduler):
+        raise TypeError("joint-multimodal scheduler must implement MultiModalScheduler")
+    return JointMultiModalDiffusionRunner(
+        model_id=context.recipe.model_id,
+        components=JointMultiModalComponents(
+            denoiser=bound["denoiser"],
+            conditioner=bound["conditioner"],  # type: ignore[arg-type]
+            latent_initializer=bound["latent_initializer"],
+            scheduler=bound["scheduler"],
+            decoder=bound["decoder"],  # type: ignore[arg-type]
+        ),
+        device=context.policy.device,
+        dtype=context.policy.dtype,
+        step_noise_seed_offset=context.recipe.execution.options.get("step_noise_seed_offset"),
+    )
+
+
 def build_joint_multistage_strategy(
     context: ExecutionBuildContext,
 ) -> JointMultiStageDiffusionRunner:
@@ -545,6 +590,7 @@ def default_execution_strategy_registry() -> ExecutionStrategyRegistry:
     registry.register("wan22-dual-expert-guidance", build_wan22_dual_expert_guidance_strategy)
     registry.register("frozen-context", build_frozen_context_strategy)
     registry.register("masked-latent", build_masked_latent_strategy)
+    registry.register("joint-multimodal", build_joint_multimodal_strategy)
     registry.register("joint-multistage", build_joint_multistage_strategy)
     registry.register("joint-chunked", build_joint_chunked_strategy)
     registry.register("autoregressive-window", build_autoregressive_window_strategy)
@@ -608,6 +654,7 @@ __all__ = [
     "build_chunked_kv_cache_strategy",
     "build_dual_condition_guidance_strategy",
     "build_frozen_context_strategy",
+    "build_joint_multimodal_strategy",
     "build_joint_multistage_strategy",
     "build_masked_latent_strategy",
     "build_prefix_recompute_strategy",

@@ -930,12 +930,45 @@ def build_ltx_tensor_video_codec(context: ComponentBuildContext) -> LTXTensorVid
     )
 
 
-def build_diffusers_ltx2_tensor_video_codec(
-    context: ComponentBuildContext,
-) -> DiffusersLTX2TensorVideoCodec:
-    """Load the official SANA-WM LTX-2 VAE without network fallback."""
+_LTX2_UPSAMPLE_STRIDE_MAP: Mapping[str, tuple[int, int, int]] = {
+    "spatial": (1, 2, 2),
+    "temporal": (2, 1, 1),
+    "spatiotemporal": (2, 2, 2),
+}
 
-    materialized = NativeCheckpointResolver().materialize(context.require_checkpoint("weights"))
+
+def _ltx2_diffusers_upsample_types(raw_config: Mapping[str, object]) -> tuple[str, ...] | None:
+    if "upsample_type" in raw_config and raw_config["upsample_type"] is not None:
+        return tuple(str(item) for item in raw_config["upsample_type"])  # type: ignore[union-attr]
+    if "decoder_upsample_type" in raw_config and raw_config["decoder_upsample_type"] is not None:
+        return tuple(reversed([str(item) for item in raw_config["decoder_upsample_type"]]))  # type: ignore[union-attr]
+    return None
+
+
+def _ltx2_diffusers_load_overrides(config_path) -> dict[str, object]:
+    """Handle LTX-2.3 diffusers configs that specify ``decoder_upsample_type`` without ``upsample_type``."""
+
+    import json
+
+    raw = json.loads(config_path.read_text(encoding="utf-8"))
+    if isinstance(raw, Mapping) and "upsample_type" not in raw and "decoder_upsample_type" in raw:
+        return {"upsample_type": list(reversed(raw["decoder_upsample_type"]))}
+    return {}
+
+
+def load_diffusers_ltx2_tensor_video_codec(
+    checkpoint: CheckpointSpec,
+    policy: RuntimePolicy,
+    *,
+    tiled: bool = True,
+    offload: bool | None = None,
+) -> DiffusersLTX2TensorVideoCodec:
+    """Load a diffusers-format LTX-2/2.3 VAE directory without network fallback."""
+
+    import inspect
+    import json
+
+    materialized = NativeCheckpointResolver().materialize(checkpoint)
     weight_path = next(
         (path for path in materialized.paths if path.suffix == ".safetensors"),
         None,
@@ -943,33 +976,78 @@ def build_diffusers_ltx2_tensor_video_codec(
     if weight_path is None:
         raise FileNotFoundError("diffusers LTX-2 checkpoint has no safetensors weights")
     component_root = weight_path.parent
-    if not (component_root / "config.json").is_file():
-        raise FileNotFoundError(f"diffusers LTX-2 config is missing: {component_root / 'config.json'}")
+    config_path = component_root / "config.json"
+    if not config_path.is_file():
+        raise FileNotFoundError(f"diffusers LTX-2 config is missing: {config_path}")
 
     from diffusers import AutoencoderKLLTX2Video
 
-    vae = AutoencoderKLLTX2Video.from_pretrained(
-        component_root,
-        local_files_only=True,
-        torch_dtype=context.policy.dtype,
+    raw_config = json.loads(config_path.read_text(encoding="utf-8"))
+    upsample_types = _ltx2_diffusers_upsample_types(raw_config) if isinstance(raw_config, Mapping) else None
+    supports_upsample_type = "upsample_type" in inspect.signature(AutoencoderKLLTX2Video.__init__).parameters
+    needs_upsample_patch = (
+        not supports_upsample_type
+        and upsample_types is not None
+        and any(kind != "spatiotemporal" for kind in upsample_types)
     )
-    staged_offload = bool(
-        context.policy.device.type != "cpu"
-        and context.component_options.get(
-            "offload",
-            context.policy.offload.mode is not OffloadMode.NONE,
+    if needs_upsample_patch:
+        from diffusers.models.autoencoders.autoencoder_kl_ltx2 import LTXVideoUpsampler3d
+        from safetensors.torch import load_file
+
+        vae = AutoencoderKLLTX2Video.from_config(raw_config)
+        spatial_padding_mode = str(raw_config.get("decoder_spatial_padding_mode", "zeros"))
+        for up_block, kind in zip(vae.decoder.up_blocks, upsample_types, strict=True):
+            if up_block.upsamplers is None or kind == "spatiotemporal":
+                continue
+            if kind not in _LTX2_UPSAMPLE_STRIDE_MAP:
+                raise ValueError(f"unsupported LTX-2.3 upsample_type: {kind!r}")
+            old = up_block.upsamplers[0]
+            up_block.upsamplers[0] = LTXVideoUpsampler3d(
+                in_channels=old.conv.conv.in_channels,
+                stride=_LTX2_UPSAMPLE_STRIDE_MAP[kind],
+                residual=old.residual,
+                upscale_factor=old.upscale_factor,
+                spatial_padding_mode=spatial_padding_mode,
+            )
+        state_dict: dict[str, torch.Tensor] = {}
+        for shard in sorted(component_root.glob("*.safetensors")):
+            state_dict.update(load_file(str(shard)))
+        vae.load_state_dict(state_dict, strict=True)
+        vae.to(dtype=policy.dtype)
+    else:
+        vae = AutoencoderKLLTX2Video.from_pretrained(
+            component_root,
+            local_files_only=True,
+            torch_dtype=policy.dtype,
+            **_ltx2_diffusers_load_overrides(config_path),
         )
+    staged_offload = bool(
+        policy.device.type != "cpu" and (policy.offload.mode is not OffloadMode.NONE if offload is None else offload)
     )
     if not staged_offload:
-        vae.to(device=context.policy.device, dtype=context.policy.dtype)
+        vae.to(device=policy.device, dtype=policy.dtype)
     vae.eval()
-    if bool(context.component_options.get("tiled", True)):
+    if tiled:
         vae.enable_tiling()
     return DiffusersLTX2TensorVideoCodec(
         vae,
-        compute_device=context.policy.device,
-        compute_dtype=context.policy.dtype,
+        compute_device=policy.device,
+        compute_dtype=policy.dtype,
         offload_after_call=staged_offload,
+    )
+
+
+def build_diffusers_ltx2_tensor_video_codec(
+    context: ComponentBuildContext,
+) -> DiffusersLTX2TensorVideoCodec:
+    """Load the official SANA-WM / SANA-Video 2.5 LTX-2 VAE without network fallback."""
+
+    raw_offload = context.component_options.get("offload")
+    return load_diffusers_ltx2_tensor_video_codec(
+        context.require_checkpoint("weights"),
+        context.policy,
+        tiled=bool(context.component_options.get("tiled", True)),
+        offload=None if raw_offload is None else bool(raw_offload),
     )
 
 
@@ -987,6 +1065,7 @@ __all__ = [
     "convert_ltx_video_decoder_state_dict",
     "convert_ltx_video_encoder_state_dict",
     "convert_ltx_vocoder_state_dict",
+    "load_diffusers_ltx2_tensor_video_codec",
     "load_ltx_video_decoder_checkpoint",
     "load_ltx_video_encoder",
     "load_ltx_video_encoder_checkpoint",

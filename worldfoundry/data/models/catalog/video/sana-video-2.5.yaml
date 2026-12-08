@@ -1,0 +1,145 @@
+id: sana-video-2.5
+name: SANA-Video 2.5
+aliases:
+- sana-video2.5
+- sana-video25
+- sana-video-2.5-base
+- Efficient-Large-Model/SANA-Video_2.5
+tasks:
+- text-to-video
+- audio-video-generation
+output_artifacts:
+- generated_video
+provider: official_repo
+source:
+  status: open_source
+  official_repo_url: https://github.com/NVlabs/Sana
+  revision: f348d414272a80c3786f8236a7e7098d69dfe404
+  license: apache-2.0
+  requires_auth: false
+official_sources:
+  project_page: https://nvlabs.github.io/Sana/Video25/
+  paper: https://arxiv.org/abs/2611.37711
+  github:
+    url: https://github.com/NVlabs/Sana
+    revision: f348d414272a80c3786f8236a7e7098d69dfe404
+  huggingface:
+  - repo_id: Efficient-Large-Model/SANA-Video_2.5
+    type: model
+    status: confirmed
+  - repo_id: Efficient-Large-Model/LTX-2.3-Diffusers
+    type: model
+    status: confirmed
+  - repo_id: MiniMaxAI/MiniMax-H3
+    type: model
+    status: confirmed
+  license: apache-2.0
+  access_notes: Base SANA-Video 2.5 weights and code are Apache-2.0; the distilled
+    few-step weights and MiniMax-H3 stereo audio VAE are distributed under the
+    MiniMax H3 Community License.
+checkpoints:
+- repo_id: Efficient-Large-Model/SANA-Video_2.5
+  revision: 49542809a6056358ec4ebf3fe4973669103d1752
+  role: joint_audio_video_dit_and_text_encoder
+  files:
+  - checkpoints/SANA_Video_2.5.safetensors
+  - text_encoder/config.json
+  - text_encoder/model-00001-of-00002.safetensors
+  - text_encoder/model-00002-of-00002.safetensors
+  - text_encoder/model.safetensors.index.json
+  - text_encoder/tokenizer.json
+  - text_encoder/tokenizer_config.json
+  - text_encoder/vocab.json
+  - text_encoder/merges.txt
+  - text_encoder/chat_template.json
+- repo_id: Efficient-Large-Model/LTX-2.3-Diffusers
+  revision: 362acdf779d42e785fb26910c32254e9458e78c2
+  role: video_vae
+  files:
+  - vae/config.json
+  - vae/diffusion_pytorch_model.safetensors
+- repo_id: MiniMaxAI/MiniMax-H3
+  revision: 12253298adb81e36757eabebb81d2ba1c0cc70cc
+  role: audio_vae
+  files:
+  - audio_vae/config.json
+  - audio_vae/diffusion_pytorch_model.safetensors
+integration:
+  status: integrated
+  notes:
+  - WorldFoundry runs SANA-Video 2.5 natively through the framework-owned
+    joint-multimodal execution strategy and canonical SanaVideo25, Qwen3-VL,
+    LTX-2.3 video VAE, and MiniMax-H3 stereo audio VAE components.
+  - Supports both the 30-step base model (sana-video-2.5) and the 8/4-step
+    distilled model (sana-video-2.5-fewstep), plus optional LoRA weight merging
+    and optional Qwen3 structured prompt rewriting.
+runner_target: worldfoundry.evals.models.runners.pipeline:WorldFoundryPipelineRunner
+runtime_profile: runtime-profile:sana-video-2.5
+pipeline_binding: sana-video-2.5
+runner_entry_kind: runnable_runner
+runner_parity:
+  status: verified
+  expected_artifacts:
+  - sana-video-2.5.mp4
+  notes:
+  - Meta-device topology matches the released 16,917,427,648-parameter DiT and
+    261,468,160-parameter rank-32 LoRA contract.
+  - Verified on NVIDIA H200 with the full released 16.9B checkpoints
+    (Efficient-Large-Model/SANA-Video_2.5, Efficient-Large-Model/LTX-2.3-Diffusers,
+    MiniMaxAI/MiniMax-H3) at 768x1344, 121->120 frames, 24 fps, 5.0s, 32 kHz stereo AAC.
+  - Base 30-step CFG replay matches upstream NVlabs/Sana commit f348d414 with
+    0.000e+00 max/mean video-latent diff and 3.103e-05 mean (1.545e-03 max) stereo
+    waveform diff (97.23s generation, 57.50 GB peak VRAM resident).
+variants:
+- id: sana-video-2.5-fewstep
+  task: audio-video-generation
+  provider: official_repo
+  integration_status: integrated
+  checkpoint_refs:
+  - repo_id: Efficient-Large-Model/SANA-Video_2.5
+    revision: 49542809a6056358ec4ebf3fe4973669103d1752
+    license: minimax-h3-community
+  - repo_id: Efficient-Large-Model/LTX-2.3-Diffusers
+    revision: 362acdf779d42e785fb26910c32254e9458e78c2
+  - repo_id: MiniMaxAI/MiniMax-H3
+    revision: 12253298adb81e36757eabebb81d2ba1c0cc70cc
+    license: minimax-h3-community
+  runtime_profile: runtime-profile:sana-video-2.5-fewstep
+  pipeline_binding: sana-video-2.5-fewstep
+  runner_target: worldfoundry.evals.models.runners.pipeline:WorldFoundryPipelineRunner
+  integration:
+    status: integrated
+    notes:
+    - Distilled 8-step or 4-step guidance-free variant with zero-initialized
+      time-gap embedders and token-dependent few-step audio sigma scheduling.
+  runner_parity:
+    status: verified
+    notes:
+    - "Verified on NVIDIA H200 with the released 16.9B few-step checkpoint at 768x1344, 121->120 frames, 24 fps, 8 steps, 32 kHz stereo AAC: matches upstream NVlabs/Sana commit f348d414 with 0.000e+00 max/mean video-latent diff and 8.272e-06 mean (1.547e-03 max) stereo waveform diff (24.42s, 57.51 GB peak VRAM resident)."
+    - 'Block offload (offload_mode="block") verified bit-exact (0.000e+00 max diff on both video latent and stereo audio vs resident) at 21.30 GB peak VRAM (28.10s).'
+catalog_category: video
+catalog_scope: Video-generation and video-token catalog entries. Integrated entries
+  expose WorldFoundry pipeline targets; metadata-only entries retain upstream provenance
+  without runnable WorldFoundry backends.
+docs:
+  publisher: NVIDIA
+  publisher_kind: company
+  publisher_zh: 英伟达（NVIDIA）
+  overview: SANA-Video 2.5 is a 16.9B joint audio-video diffusion transformer from NVIDIA that generates 768p 24 fps video with synchronized 32 kHz stereo audio, available in both a 30-step base recipe and a guidance-free 8/4-step distilled recipe.
+  overview_zh: SANA-Video 2.5 是英伟达推出的 16.9B 联合音视频扩散 Transformer，支持生成 768p 24 fps 视频及同步 32 kHz 立体声音频，提供 30 步基础配方与无 CFG 的 8/4 步蒸馏配方。
+  architecture: The architecture pairs a 40-layer hybrid linear/softmax video tower (Block Attention Residuals, SwiGLU, 3D RoPE) with a 40-layer 1D audio transformer linked by bidirectional time-aligned RoPE cross-attention at every layer. Prompts are encoded by six decoder layers of Qwen3-VL-4B-Instruct (15360-dim concatenated features), video latents decode via the LTX-2.3 diffusers VAE (stride 8x32x32), and 64-channel stereo audio latents decode via WorldFoundry's canonical 32 kHz MiniMax-H3 DAC+BigVGAN audio VAE. WorldFoundry runs both base and few-step variants on the framework-owned joint-multimodal execution strategy.
+  architecture_zh: 该架构将 40 层混合线性/Softmax 视频主干（Block Attention Residuals、SwiGLU、3D RoPE）与 40 层 1D 音频 Transformer 在每层通过时间对齐 RoPE 双向交叉注意力耦合。提示词由 Qwen3-VL-4B-Instruct 的六个解码层拼接特征（15360 维）编码，视频潜变量通过 LTX-2.3 diffusers VAE（步幅 8x32x32）解码，64 通道立体声音频潜变量复用 WorldFoundry 规范的 32 kHz MiniMax-H3 DAC+BigVGAN 音频 VAE 解码。WorldFoundry 通过框架自带的 joint-multimodal 执行策略运行基础与少步两个变体。
+  usage_notes: Default output is 768x1344 at 24 fps for 5 seconds (121 VAE frames trimmed to 120 frames, aligned with 160,000 stereo audio samples at 32 kHz) and muxed to H.264/AAC MP4. Prompt mode defaults to fast structured formatting without an extra LLM download; pass prompt_mode="rewrite" to expand short ideas with Qwen3-4B-Instruct-2507 or Qwen3-30B-A3B-Instruct-2507. Pass lora_path to merge LoRA checkpoints at load time.
+  usage_notes_zh: 默认输出为 768x1344、24 fps、5 秒（121 个 VAE 帧裁剪尾帧为 120 帧，与 32 kHz 下 160,000 立体声音频采样点对齐）并封装为 H.264/AAC MP4。默认采用无需额外 LLM 下载的 fast 结构化提示词格式；传入 prompt_mode="rewrite" 可使用 Qwen3-4B-Instruct-2507 或 Qwen3-30B-A3B-Instruct-2507 扩展简短提示词，传入 lora_path 可在加载时合并 LoRA 权重。
+  limitations:
+  - Full 16.9B BF16 weights occupy ~33.9 GB for the DiT alone plus ~8.9 GB for Qwen3-VL-4B-Instruct (~57.5 GB peak VRAM resident); single-GPU runs below 64 GB VRAM should enable offload_mode="block" (~21.3 GB peak VRAM).
+  - Base DiT weights and code are Apache-2.0, while the distilled few-step checkpoint and MiniMax-H3 audio VAE are governed by the MiniMax H3 Community License.
+  - Prompt rewriting (prompt_mode="rewrite") requires an additional Qwen3 instruct checkpoint (Qwen3-4B-Instruct-2507 or Qwen3-30B-A3B-Instruct-2507).
+  limitations_zh:
+  - 完整 16.9B BF16 权重仅 DiT 约占 33.9 GB、Qwen3-VL-4B-Instruct 约占 8.9 GB（常驻峰值显存约 57.5 GB）；显存低于 64 GB 的单卡建议启用 offload_mode="block"（实测峰值显存约 21.3 GB）。
+  - 基础 DiT 权重与代码为 Apache-2.0，少步蒸馏权重及 MiniMax-H3 音频 VAE 受 MiniMax H3 Community License 约束。
+  - 提示词自动改写（prompt_mode="rewrite"）需额外准备 Qwen3 文本改写模型（Qwen3-4B-Instruct-2507 或 Qwen3-30B-A3B-Instruct-2507）。
+  recommended_benchmarks:
+  - id: vbench
+    reason: Text-to-video visual quality and temporal consistency evaluation.
+    reason_zh: 文生视频画质与时序一致性评测。
