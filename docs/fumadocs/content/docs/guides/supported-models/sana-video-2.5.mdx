@@ -1,0 +1,64 @@
+---
+title: "SANA-Video 2.5"
+description: "SANA-Video 2.5 from NVIDIA: native 16.9B 768p text-to-video with synchronized 32 kHz stereo audio (30-step base and 8/4-step distilled); runner parity verified on H200; unified `worldfoundry-unified-cu128`."
+modelId: "sana-video-2.5"
+pageSource: authored
+---
+
+SANA-Video 2.5 is a 16.9B joint audio-video diffusion transformer from NVIDIA that generates 768p 24 fps video with synchronized 32 kHz stereo audio. WorldFoundry provides native recipes for both the 30-step base checkpoint (`sana-video-2.5`) and the guidance-free 8/4-step distilled checkpoint (`sana-video-2.5-fewstep`).
+
+<ModelPaperFigures modelId="sana-video-2.5" locale="en" />
+
+Paper: [SANA-Video 2.5](https://arxiv.org/abs/2611.37711) (2026).
+
+Project page: [nvlabs.github.io/Sana/Video25](https://nvlabs.github.io/Sana/Video25/). Code: [NVlabs/Sana](https://github.com/NVlabs/Sana).
+
+<ModelCommandBuilder modelId="sana-video-2.5" locale="en" />
+
+## What it is for
+
+Use `sana-video-2.5` for text-to-audio-video generation at 768x1344 and 24 fps with synchronized 32 kHz stereo sound, or `sana-video-2.5-fewstep` for 8-step or 4-step generation without classifier-free guidance.
+
+The model pairs a 40-layer hybrid linear/softmax video transformer (Block Attention Residuals, SwiGLU, 3D RoPE) with a 40-layer 1D audio transformer coupled at every layer by bidirectional time-aligned RoPE cross-attention. Prompts are encoded by concatenating hidden states from six decoder layers `(6, 12, 18, 24, 30, 36)` of Qwen3-VL-4B-Instruct (`15360` channels). Video latents decode through the LTX-2.3 diffusers VAE (`stride [8, 32, 32]`), and packed 64-channel stereo audio latents decode through WorldFoundry's canonical 32 kHz MiniMax-H3 DAC+BigVGAN audio VAE.
+
+Tasks: text-to-video and audio-video generation. Aliases: `sana-video2.5`, `sana-video25`, `sana-video-2.5-base`, and `Efficient-Large-Model/SANA-Video_2.5` (plus `sana-video2.5-fewstep` and `sana-video25-fewstep` for the distilled variant).
+
+Suggested benchmarks: [VBench](/docs/evaluation/benchmark-hub/vbench) (Text-to-video visual quality and temporal consistency evaluation).
+
+## Runtime contract
+
+Inputs: `prompt` (plain text or three-section structured prompt with `integrated_multimodal_description`, `overall_soundscape`, and `non_diegetic_music`). Options: `height` (`768`), `width` (`1344`), `num_frames` (`121`, trimmed to `120` output frames), `duration`, `fps` (`24`), `num_inference_steps` (`30` for base, `8` or `4` for few-step), `guidance_scale` (`6.0` for base, `1.0` for few-step), `prompt_mode` (`fast` or `rewrite`), `rewriter`, `lora_path`, and `seed`. Artifacts: H.264/AAC `sana-video-2.5.mp4` (`sana-video-2.5-fewstep.mp4`) with 32 kHz stereo audio.
+
+WorldFoundry binds `SanaVideo25Pipeline` (`sana-video-2.5`) and `SanaVideo25FewStepPipeline` (`sana-video-2.5-fewstep`) over the framework-owned `joint-multimodal` execution strategy.
+
+Family status: **Runner parity verified**.
+
+`prompt_mode` defaults to `fast`, which applies structured prompt serialization without requiring an extra LLM download. Pass `prompt_mode="rewrite"` to expand short prompts using `Qwen/Qwen3-4B-Instruct-2507` (`rewriter="small"`) or `Qwen/Qwen3-30B-A3B-Instruct-2507` (`rewriter="large"`). Load-time `lora_path` merges SANA-Video 2.5 safetensors LoRA adapters into the DiT weights.
+
+## Validation and limitations
+
+Meta-device construction matches the official `16,917,427,648`-parameter DiT and `261,468,160`-parameter rank-32 LoRA contract. Full 16.9B released-checkpoint replays on NVIDIA H200 (`768x1344`, `121 -> 120` frames, `24 fps`, `5.0s`, `32 kHz` stereo AAC) match upstream `NVlabs/Sana` (`f348d414`):
+
+- **Base (`sana-video-2.5`, 30 steps, CFG=6.0):** `0.000e+00` max/mean video-latent diff `(1, 128, 16, 24, 42)` and `3.103e-05` mean (`1.545e-03` max) stereo waveform diff (`97.23s`, `57.50 GB` peak VRAM resident).
+- **Few-step (`sana-video-2.5-fewstep`, 8 steps):** `0.000e+00` max/mean video-latent diff and `8.272e-06` mean (`1.547e-03` max) stereo waveform diff (`24.42s`, `57.51 GB` peak VRAM resident).
+- **Layerwise block offload (`offload_mode="block"`):** bit-exact (`0.000e+00` max diff on both video latent and stereo waveform vs resident) at `21.30 GB` peak VRAM (`28.10s`).
+
+Single-GPU runs below 64 GB VRAM should enable `offload_mode="block"` (`~21.3 GB` peak VRAM). Base DiT weights and code are licensed under Apache-2.0; the distilled few-step checkpoint and MiniMax-H3 audio VAE are governed by the MiniMax H3 Community License. Prompt rewriting (`prompt_mode="rewrite"`) requires an additional Qwen3 instruct checkpoint.
+
+## Running in WorldFoundry
+
+Generate a 768p audio-video clip with the 30-step base model or the 8-step distilled variant:
+
+```bash
+wf run sana-video-2.5 \
+  --pipeline.prompt "A street drummer plays a fast rhythm on plastic buckets at a busy crossing"
+
+wf run sana-video-2.5-fewstep \
+  --pipeline.prompt "A street drummer plays a fast rhythm on plastic buckets at a busy crossing"
+```
+
+Use `scripts/setup/bootstrap_worldfoundry.sh` to prepare the unified `worldfoundry-unified-cu128` environment.
+
+Weights: `Efficient-Large-Model/SANA-Video_2.5`, `Efficient-Large-Model/LTX-2.3-Diffusers`, and `MiniMaxAI/MiniMax-H3`. Prepare the environment and check local assets with `bash scripts/inference/prepare_model_infer.sh sana-video-2.5`. Add `--download` to fetch missing public checkpoints.
+
+<ModelRelatedRecipes modelId="sana-video-2.5" locale="en" />

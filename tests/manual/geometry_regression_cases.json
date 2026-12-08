@@ -14708,5 +14708,141 @@
       }
     },
     "scope": "pi-H3 4-step DWD adapter over pruned MiniMax-H3 weights on a 480p five-second text-to-video+audio prompt."
+  },
+  "sana-video-2.5-checkpoint-replay": {
+    "id": "sana-video-2.5-checkpoint-replay",
+    "model_id": "sana-video-2.5",
+    "seed": 42,
+    "deterministic": true,
+    "requires_gpu": true,
+    "target": "worldfoundry.pipelines.sana_video25.pipeline_sana_video25:SanaVideo25Pipeline",
+    "load": {
+      "model_id": "sana-video-2.5",
+      "model_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--SANA-Video_2.5",
+      "video_vae_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--LTX-2.3-Diffusers/vae",
+      "audio_vae_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/MiniMaxAI--MiniMax-H3/audio_vae",
+      "device": "cuda"
+    },
+    "call": {
+      "prompt": "A red fox walks through a sunlit forest clearing as leaves rustle in the breeze and birds chirp softly.",
+      "height": 768,
+      "width": 1344,
+      "num_frames": 121,
+      "fps": 24,
+      "num_inference_steps": 30,
+      "guidance_scale": 6.0,
+      "prompt_mode": "fast",
+      "seed": 42,
+      "output_path": "${OUTPUT_DIR}/video.mp4"
+    },
+    "assets": {
+      "checkpoint": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--SANA-Video_2.5",
+      "video_vae": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--LTX-2.3-Diffusers/vae",
+      "audio_vae": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/MiniMaxAI--MiniMax-H3/audio_vae"
+    },
+    "required_outputs": [
+      "artifact.video.mp4.frames",
+      "artifact.video.mp4.fps",
+      "audio.video.mp4.samples",
+      "audio.video.mp4.sample_rate",
+      "audio.video.mp4.channels",
+      "audio.video.mp4.layout"
+    ],
+    "export_artifacts": [
+      "video.mp4"
+    ],
+    "result_outputs": [],
+    "output_arrays": [
+      "video.mp4"
+    ],
+    "audio_outputs": [
+      "video.mp4"
+    ],
+    "array_contracts": {
+      "artifact.video.mp4.frames": {
+        "dtype": "uint8",
+        "shape": [
+          120,
+          768,
+          1344,
+          3
+        ]
+      },
+      "artifact.video.mp4.fps": {
+        "values": [
+          24,
+          1
+        ]
+      }
+    },
+    "scope": "Native SANA-Video 2.5 16.9B 30-step joint audio-video generation at 768x1344, 24 fps, 5.0 s (120 frames after closing-frame trim) with 32 kHz stereo AAC audio."
+  },
+  "sana-video-2.5-fewstep-checkpoint-replay": {
+    "id": "sana-video-2.5-fewstep-checkpoint-replay",
+    "model_id": "sana-video-2.5-fewstep",
+    "seed": 42,
+    "deterministic": true,
+    "requires_gpu": true,
+    "target": "worldfoundry.pipelines.sana_video25.pipeline_sana_video25:SanaVideo25FewStepPipeline",
+    "load": {
+      "model_id": "sana-video-2.5-fewstep",
+      "model_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--SANA-Video_2.5",
+      "video_vae_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--LTX-2.3-Diffusers/vae",
+      "audio_vae_path": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/MiniMaxAI--MiniMax-H3/audio_vae",
+      "device": "cuda"
+    },
+    "call": {
+      "prompt": "A red fox walks through a sunlit forest clearing as leaves rustle in the breeze and birds chirp softly.",
+      "height": 768,
+      "width": 1344,
+      "num_frames": 121,
+      "fps": 24,
+      "num_inference_steps": 8,
+      "guidance_scale": 1.0,
+      "prompt_mode": "fast",
+      "seed": 42,
+      "output_path": "${OUTPUT_DIR}/video.mp4"
+    },
+    "assets": {
+      "checkpoint": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--SANA-Video_2.5",
+      "video_vae": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/Efficient-Large-Model--LTX-2.3-Diffusers/vae",
+      "audio_vae": "${WORLDFOUNDRY_REGRESSION_CHECKPOINT_ROOT}/MiniMaxAI--MiniMax-H3/audio_vae"
+    },
+    "required_outputs": [
+      "artifact.video.mp4.frames",
+      "artifact.video.mp4.fps",
+      "audio.video.mp4.samples",
+      "audio.video.mp4.sample_rate",
+      "audio.video.mp4.channels",
+      "audio.video.mp4.layout"
+    ],
+    "export_artifacts": [
+      "video.mp4"
+    ],
+    "result_outputs": [],
+    "output_arrays": [
+      "video.mp4"
+    ],
+    "audio_outputs": [
+      "video.mp4"
+    ],
+    "array_contracts": {
+      "artifact.video.mp4.frames": {
+        "dtype": "uint8",
+        "shape": [
+          120,
+          768,
+          1344,
+          3
+        ]
+      },
+      "artifact.video.mp4.fps": {
+        "values": [
+          24,
+          1
+        ]
+      }
+    },
+    "scope": "Native SANA-Video 2.5 16.9B distilled 8-step guidance-free joint audio-video generation at 768x1344, 24 fps, 5.0 s (120 frames after closing-frame trim) with 32 kHz stereo AAC audio."
   }
 }

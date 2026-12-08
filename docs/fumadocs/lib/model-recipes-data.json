@@ -1,12 +1,12 @@
 {
-  "total": 265,
+  "total": 266,
   "categories": [
     {
       "id": "video",
       "label": "Video",
       "label_zh": "视频",
       "description": "Video, image, and audio-visual generation or editing runtimes.",
-      "count": 66
+      "count": 67
     },
     {
       "id": "multimodal",
@@ -19729,6 +19729,498 @@
         "run": "wf run \\\n  roboflamingo \\\n  --pipeline.task-profile interactive-video \\\n  --json"
       },
       "catalogPath": "worldfoundry/data/models/catalog/vla_va_wam/roboflamingo.yaml"
+    },
+    {
+      "id": "sana-video-2.5",
+      "name": "SANA-Video 2.5",
+      "category": "video",
+      "categoryLabel": "Video",
+      "categoryLabelZh": "视频",
+      "provider": "NVIDIA",
+      "summary": "SANA-Video 2.5 is a 16.9B joint audio-video diffusion transformer from NVIDIA that generates 768p 24 fps video with synchronized 32 kHz stereo audio, available in both a 30-step base recipe and a guidance-free 8/4-step distilled recipe.",
+      "aliases": [
+        "sana-video2.5",
+        "sana-video25",
+        "sana-video-2.5-base",
+        "Efficient-Large-Model/SANA-Video_2.5"
+      ],
+      "tasks": [
+        "text-to-video",
+        "audio-video-generation"
+      ],
+      "status": {
+        "group": "verified",
+        "label": "Runner verified",
+        "integration": "integrated",
+        "runner": "verified",
+        "demo": "not_recorded"
+      },
+      "runtime": {
+        "profileId": "sana-video-2.5",
+        "bindingId": "sana-video-2.5",
+        "runnerTarget": "worldfoundry.evals.models.runners.pipeline:WorldFoundryPipelineRunner",
+        "runner": "worldfoundry.pipeline",
+        "pipelineTarget": "worldfoundry.pipelines.sana_video25.pipeline_sana_video25:SanaVideo25Pipeline",
+        "loadingMethod": "from_pretrained",
+        "invocationMode": "native_or_standard_invocation",
+        "backendStage": "native_diffusion",
+        "runtimeStatus": "released_checkpoint_h200_validated",
+        "environmentId": "_unified",
+        "environmentName": "worldfoundry-unified-cu128",
+        "environmentKind": "unified",
+        "python": "3.11",
+        "cudaProfile": "cu128",
+        "cudaLabel": "CUDA 12.8",
+        "driverStatus": "compatible_unified_default",
+        "condaPackages": [
+          "python=3.11",
+          "pip",
+          "ffmpeg",
+          "setuptools",
+          "wheel"
+        ],
+        "pipPackages": [
+          "torch",
+          "torchvision",
+          "torchaudio",
+          "xfuser"
+        ],
+        "packageVersions": {
+          "torch": "torch",
+          "torchvision": "torchvision",
+          "torchaudio": "torchaudio",
+          "xfuser": "xfuser"
+        },
+        "validationImports": [
+          "torch",
+          "torchvision",
+          "numpy",
+          "transformers",
+          "diffusers",
+          "xfuser",
+          "worldfoundry"
+        ],
+        "notes": [
+          "Native 30-step joint audio-video generation on the framework-owned joint-multimodal execution strategy.",
+          "Outputs 768x1344 24 fps video (120 frames after closing-frame trim) muxed with 32 kHz stereo AAC audio.",
+          "Validated on NVIDIA H200 with full 16.9B published weights (30 steps, 768x1344, 5.0s, 120 frames + 32 kHz stereo AAC): 0.000e+00 video-latent diff vs upstream NVlabs/Sana, 97.23s generation, 57.50 GB peak VRAM resident.",
+          "Default unified WorldFoundry runtime for modern NVIDIA hosts. Install with `bash scripts/setup/unified_install.sh`.",
+          "Override tier with `--cuda cu124` or `--cuda cu121` when an upstream model still pins an older CUDA wheel bucket.",
+          "Source the environment file emitted by `scripts/setup/unified_install.sh` so WORLDFOUNDRY_USE_UNIFIED_ENV=1 routes compatible profiles here.",
+          "Runnable GPU models that previously used cu113/cu118/cu124 CUDA buckets are mapped to this tier when they do not carry hard ABI pins requiring isolation."
+        ]
+      },
+      "sources": [
+        {
+          "kind": "project",
+          "label": "Project",
+          "url": "https://nvlabs.github.io/Sana/Video25/"
+        },
+        {
+          "kind": "paper",
+          "label": "Paper",
+          "url": "https://arxiv.org/abs/2611.37711"
+        },
+        {
+          "kind": "source",
+          "label": "GitHub",
+          "url": "https://github.com/NVlabs/Sana",
+          "revision": "f348d414272a80c3786f8236a7e7098d69dfe404"
+        },
+        {
+          "kind": "weights",
+          "label": "Hugging Face",
+          "url": "https://huggingface.co/Efficient-Large-Model/SANA-Video_2.5"
+        },
+        {
+          "kind": "weights",
+          "label": "Hugging Face",
+          "url": "https://huggingface.co/Efficient-Large-Model/LTX-2.3-Diffusers"
+        },
+        {
+          "kind": "weights",
+          "label": "Hugging Face",
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3"
+        },
+        {
+          "kind": "docs",
+          "label": "Upstream README",
+          "url": "https://github.com/NVlabs/Sana#readme",
+          "revision": "f348d414272a80c3786f8236a7e7098d69dfe404"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "Efficient-Large-Model/SANA-Video_2.5",
+          "revision": "49542809a6056358ec4ebf3fe4973669103d1752",
+          "role": "joint_audio_video_dit_and_text_encoder"
+        },
+        {
+          "id": "Efficient-Large-Model/LTX-2.3-Diffusers",
+          "revision": "362acdf779d42e785fb26910c32254e9458e78c2",
+          "role": "video_vae"
+        },
+        {
+          "id": "MiniMaxAI/MiniMax-H3",
+          "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc",
+          "role": "audio_vae"
+        }
+      ],
+      "variants": [
+        {
+          "id": "sana-video-2.5-fewstep",
+          "label": "sana-video-2.5-fewstep",
+          "task": "audio-video-generation",
+          "runtimeProfile": "sana-video-2.5-fewstep",
+          "pipelineBinding": "sana-video-2.5-fewstep",
+          "status": "integrated",
+          "pipelineTarget": "worldfoundry.pipelines.sana_video25.pipeline_sana_video25:SanaVideo25FewStepPipeline",
+          "runner": "worldfoundry.pipeline",
+          "loadingMethod": "from_pretrained",
+          "invocationMode": "native_or_standard_invocation",
+          "environmentName": "worldfoundry-unified-cu128",
+          "environmentKind": "unified",
+          "python": "3.11",
+          "cudaLabel": "CUDA 12.8",
+          "backendStage": "native_diffusion",
+          "runtimeStatus": "released_checkpoint_h200_validated",
+          "inputContract": [
+            {
+              "field": "prompt",
+              "detail": "Required"
+            },
+            {
+              "field": "image",
+              "detail": "Optional"
+            },
+            {
+              "field": "video",
+              "detail": "Optional"
+            }
+          ],
+          "artifacts": [
+            {
+              "kind": "generated_video",
+              "filename": ""
+            },
+            {
+              "kind": "generated_video",
+              "filename": "sana-video-2.5-fewstep.mp4"
+            }
+          ]
+        }
+      ],
+      "inferenceTasks": [
+        {
+          "id": "interactive-video",
+          "label": "Video generation",
+          "description": "Run Sana Video 2 5 Fewstep through the public CLI contract.",
+          "source": "cli",
+          "variantIds": [
+            "sana-video-2.5-fewstep"
+          ],
+          "inputs": [
+            {
+              "field": "prompt",
+              "option": "--pipeline.prompt",
+              "detail": "Optional",
+              "kind": "string",
+              "target": "input",
+              "required": false,
+              "default": "A slow exploratory camera move through a believable scene with stable geometry and lighting.",
+              "choices": [],
+              "description": "Prompt used as the input for direct Sana Video 2 5 Fewstep inference."
+            },
+            {
+              "field": "negative-prompt",
+              "option": "--pipeline.negative-prompt",
+              "detail": "Optional",
+              "kind": "string",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Negative Prompt passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "input-path",
+              "option": "--pipeline.input-path",
+              "detail": "Required",
+              "kind": "path",
+              "target": "input",
+              "required": true,
+              "default": "/workspace/WorldFoundry/worldfoundry/data/test_cases/studio_demo/00/image.jpg",
+              "choices": [],
+              "description": "Input Path used as the input for direct Sana Video 2 5 Fewstep inference."
+            },
+            {
+              "field": "interactions",
+              "option": "--pipeline.interactions",
+              "detail": "Optional",
+              "kind": "interaction_tokens",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Interactions passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "frames",
+              "option": "--pipeline.frames",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": 121,
+              "choices": [],
+              "description": "Frames passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "fps",
+              "option": "--pipeline.fps",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": 24,
+              "choices": [],
+              "description": "FPS passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "height",
+              "option": "--pipeline.height",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": 768,
+              "choices": [],
+              "description": "Height passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "width",
+              "option": "--pipeline.width",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": 1344,
+              "choices": [],
+              "description": "Width passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "steps",
+              "option": "--pipeline.steps",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": 8,
+              "choices": [],
+              "description": "Steps passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "guidance-scale",
+              "option": "--pipeline.guidance-scale",
+              "detail": "Optional",
+              "kind": "number",
+              "target": "call",
+              "required": false,
+              "default": 1.0,
+              "choices": [],
+              "description": "Guidance passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "seed",
+              "option": "--pipeline.seed",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Seed passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "frame-num",
+              "option": "--pipeline.frame-num",
+              "detail": "Optional",
+              "kind": "integer",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Frame Num passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "embedded-guidance-scale",
+              "option": "--pipeline.embedded-guidance-scale",
+              "detail": "Optional",
+              "kind": "number",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Embedded Guidance Scale passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "shift",
+              "option": "--pipeline.shift",
+              "detail": "Optional",
+              "kind": "number",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Shift passed to the pipeline for every generated sample."
+            },
+            {
+              "field": "output-type",
+              "option": "--pipeline.output-type",
+              "detail": "Optional",
+              "kind": "string",
+              "target": "call",
+              "required": false,
+              "default": null,
+              "choices": [],
+              "description": "Output Type passed to the pipeline for every generated sample."
+            }
+          ],
+          "artifacts": [
+            {
+              "kind": "generated_video",
+              "filename": ""
+            },
+            {
+              "kind": "generated_video",
+              "filename": "sana-video-2.5-fewstep.mp4"
+            }
+          ]
+        }
+      ],
+      "inputContract": [
+        {
+          "field": "prompt",
+          "detail": "Required"
+        },
+        {
+          "field": "image",
+          "detail": "Optional"
+        },
+        {
+          "field": "video",
+          "detail": "Optional"
+        }
+      ],
+      "artifacts": [
+        {
+          "kind": "generated_video",
+          "filename": ""
+        },
+        {
+          "kind": "generated_video",
+          "filename": "sana-video-2.5.mp4"
+        }
+      ],
+      "notes": [
+        "WorldFoundry runs SANA-Video 2.5 natively through the framework-owned joint-multimodal execution strategy and canonical SanaVideo25, Qwen3-VL, LTX-2.3 video VAE, and MiniMax-H3 stereo audio VAE components.",
+        "Supports both the 30-step base model (sana-video-2.5) and the 8/4-step distilled model (sana-video-2.5-fewstep), plus optional LoRA weight merging and optional Qwen3 structured prompt rewriting.",
+        "Meta-device topology matches the released 16,917,427,648-parameter DiT and 261,468,160-parameter rank-32 LoRA contract.",
+        "Verified on NVIDIA H200 with the full released 16.9B checkpoints (Efficient-Large-Model/SANA-Video_2.5, Efficient-Large-Model/LTX-2.3-Diffusers, MiniMaxAI/MiniMax-H3) at 768x1344, 121->120 frames, 24 fps, 5.0s, 32 kHz stereo AAC.",
+        "Base 30-step CFG replay matches upstream NVlabs/Sana commit f348d414 with 0.000e+00 max/mean video-latent diff and 3.103e-05 mean (1.545e-03 max) stereo waveform diff (97.23s generation, 57.50 GB peak VRAM resident).",
+        "Native 30-step joint audio-video generation on the framework-owned joint-multimodal execution strategy.",
+        "Outputs 768x1344 24 fps video (120 frames after closing-frame trim) muxed with 32 kHz stereo AAC audio.",
+        "Validated on NVIDIA H200 with full 16.9B published weights (30 steps, 768x1344, 5.0s, 120 frames + 32 kHz stereo AAC): 0.000e+00 video-latent diff vs upstream NVlabs/Sana, 97.23s generation, 57.50 GB peak VRAM resident."
+      ],
+      "docs": {
+        "curated": true,
+        "publisher": {
+          "name": "NVIDIA",
+          "nameZh": "英伟达（NVIDIA）",
+          "kind": "company"
+        },
+        "overview": [
+          "SANA-Video 2.5 is a 16.9B joint audio-video diffusion transformer from NVIDIA that generates 768p 24 fps video with synchronized 32 kHz stereo audio, available in both a 30-step base recipe and a guidance-free 8/4-step distilled recipe."
+        ],
+        "overviewZh": [
+          "SANA-Video 2.5 是英伟达推出的 16.9B 联合音视频扩散 Transformer，支持生成 768p 24 fps 视频及同步 32 kHz 立体声音频，提供 30 步基础配方与无 CFG 的 8/4 步蒸馏配方。"
+        ],
+        "architecture": [
+          "The architecture pairs a 40-layer hybrid linear/softmax video tower (Block Attention Residuals, SwiGLU, 3D RoPE) with a 40-layer 1D audio transformer linked by bidirectional time-aligned RoPE cross-attention at every layer. Prompts are encoded by six decoder layers of Qwen3-VL-4B-Instruct (15360-dim concatenated features), video latents decode via the LTX-2.3 diffusers VAE (stride 8x32x32), and 64-channel stereo audio latents decode via WorldFoundry's canonical 32 kHz MiniMax-H3 DAC+BigVGAN audio VAE. WorldFoundry runs both base and few-step variants on the framework-owned joint-multimodal execution strategy."
+        ],
+        "architectureZh": [
+          "该架构将 40 层混合线性/Softmax 视频主干（Block Attention Residuals、SwiGLU、3D RoPE）与 40 层 1D 音频 Transformer 在每层通过时间对齐 RoPE 双向交叉注意力耦合。提示词由 Qwen3-VL-4B-Instruct 的六个解码层拼接特征（15360 维）编码，视频潜变量通过 LTX-2.3 diffusers VAE（步幅 8x32x32）解码，64 通道立体声音频潜变量复用 WorldFoundry 规范的 32 kHz MiniMax-H3 DAC+BigVGAN 音频 VAE 解码。WorldFoundry 通过框架自带的 joint-multimodal 执行策略运行基础与少步两个变体。"
+        ],
+        "usageNotes": [
+          "Default output is 768x1344 at 24 fps for 5 seconds (121 VAE frames trimmed to 120 frames, aligned with 160,000 stereo audio samples at 32 kHz) and muxed to H.264/AAC MP4. Prompt mode defaults to fast structured formatting without an extra LLM download; pass prompt_mode=\"rewrite\" to expand short ideas with Qwen3-4B-Instruct-2507 or Qwen3-30B-A3B-Instruct-2507. Pass lora_path to merge LoRA checkpoints at load time."
+        ],
+        "usageNotesZh": [
+          "默认输出为 768x1344、24 fps、5 秒（121 个 VAE 帧裁剪尾帧为 120 帧，与 32 kHz 下 160,000 立体声音频采样点对齐）并封装为 H.264/AAC MP4。默认采用无需额外 LLM 下载的 fast 结构化提示词格式；传入 prompt_mode=\"rewrite\" 可使用 Qwen3-4B-Instruct-2507 或 Qwen3-30B-A3B-Instruct-2507 扩展简短提示词，传入 lora_path 可在加载时合并 LoRA 权重。"
+        ],
+        "highlights": [
+          "Text To Video",
+          "Audio Video Generation",
+          "1 runnable WorldFoundry variant",
+          "Unified env · Python 3.11 · CUDA 12.8",
+          "Public Hugging Face weights"
+        ],
+        "highlightsZh": [
+          "文生视频",
+          "音视频联合生成",
+          "1 个可运行的 WorldFoundry variant",
+          "统一环境 · Python 3.11 · CUDA 12.8",
+          "公开的 Hugging Face 权重"
+        ],
+        "modalities": {
+          "inputs": [
+            "text"
+          ],
+          "outputs": [
+            "video"
+          ]
+        },
+        "useCases": [],
+        "useCasesZh": [],
+        "hardware": {
+          "minVramGb": null,
+          "recommended": null,
+          "notes": []
+        },
+        "benchmarks": [
+          {
+            "id": "vbench",
+            "name": "VBench",
+            "category": "Video Generation",
+            "categoryZh": "视频生成",
+            "summary": "In-tree official runtime scores generated videos per prompt",
+            "summaryZh": "仓内 official runtime 对生成视频逐 prompt 评分",
+            "href": "/docs/evaluation/benchmark-hub/vbench",
+            "source": "docs",
+            "reason": "Text-to-video visual quality and temporal consistency evaluation.",
+            "reasonZh": "文生视频画质与时序一致性评测。"
+          }
+        ],
+        "limitations": [
+          "Full 16.9B BF16 weights occupy ~33.9 GB for the DiT alone plus ~8.9 GB for Qwen3-VL-4B-Instruct (~57.5 GB peak VRAM resident); single-GPU runs below 64 GB VRAM should enable offload_mode=\"block\" (~21.3 GB peak VRAM).",
+          "Base DiT weights and code are Apache-2.0, while the distilled few-step checkpoint and MiniMax-H3 audio VAE are governed by the MiniMax H3 Community License.",
+          "Prompt rewriting (prompt_mode=\"rewrite\") requires an additional Qwen3 instruct checkpoint (Qwen3-4B-Instruct-2507 or Qwen3-30B-A3B-Instruct-2507)."
+        ],
+        "limitationsZh": [
+          "完整 16.9B BF16 权重仅 DiT 约占 33.9 GB、Qwen3-VL-4B-Instruct 约占 8.9 GB（常驻峰值显存约 57.5 GB）；显存低于 64 GB 的单卡建议启用 offload_mode=\"block\"（实测峰值显存约 21.3 GB）。",
+          "基础 DiT 权重与代码为 Apache-2.0，少步蒸馏权重及 MiniMax-H3 音频 VAE 受 MiniMax H3 Community License 约束。",
+          "提示词自动改写（prompt_mode=\"rewrite\"）需额外准备 Qwen3 文本改写模型（Qwen3-4B-Instruct-2507 或 Qwen3-30B-A3B-Instruct-2507）。"
+        ],
+        "paper": null,
+        "figures": []
+      },
+      "commands": {
+        "prepare": "bash scripts/inference/prepare_model_infer.sh sana-video-2.5-fewstep",
+        "install": "bash scripts/setup/model_env_install.sh --model sana-video-2.5-fewstep",
+        "inspect": "wf zoo model-show --model-id sana-video-2.5 --include-manifest --json",
+        "check": "wf zoo model-download --model-id sana-video-2.5 --check-local --json",
+        "run": "wf run \\\n  sana-video-2.5-fewstep \\\n  --pipeline.task-profile interactive-video \\\n  --json"
+      },
+      "catalogPath": "worldfoundry/data/models/catalog/video/sana-video-2.5.yaml"
     },
     {
       "id": "scope",

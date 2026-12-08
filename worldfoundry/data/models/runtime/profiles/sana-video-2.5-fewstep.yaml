@@ -1,0 +1,67 @@
+schema_version: 2
+model_id: sana-video-2.5-fewstep
+display_name: SANA-Video 2.5 Few-Step
+task_family: video_generation
+groups:
+- video
+- text_to_video
+- audio
+- sana
+source_repos:
+- url: https://github.com/NVlabs/Sana
+  revision: f348d414272a80c3786f8236a7e7098d69dfe404
+  in_tree_path: worldfoundry/base_models/diffusion_model/models/networks/sana
+- url: https://github.com/NVlabs/Sana
+  revision: f348d414272a80c3786f8236a7e7098d69dfe404
+  in_tree_path: worldfoundry/data/models/runtime/configs/sana/sana_video25
+checkpoints:
+- local_dir: ${WORLDFOUNDRY_HFD_ROOT}/Efficient-Large-Model--SANA-Video_2.5
+  repo_id: Efficient-Large-Model/SANA-Video_2.5
+  revision: 49542809a6056358ec4ebf3fe4973669103d1752
+  role: sana_video25_fewstep_dit_and_text_encoder
+  required_paths:
+  - checkpoints/SANA_Video_2.5_fewstep.safetensors
+  - text_encoder/config.json
+  - text_encoder/model.safetensors.index.json
+- local_dir: ${WORLDFOUNDRY_HFD_ROOT}/Efficient-Large-Model--LTX-2.3-Diffusers
+  repo_id: Efficient-Large-Model/LTX-2.3-Diffusers
+  revision: 362acdf779d42e785fb26910c32254e9458e78c2
+  role: video_vae
+  required_paths:
+  - vae/config.json
+  - vae/diffusion_pytorch_model.safetensors
+- local_dir: ${WORLDFOUNDRY_HFD_ROOT}/MiniMaxAI--MiniMax-H3
+  repo_id: MiniMaxAI/MiniMax-H3
+  revision: 12253298adb81e36757eabebb81d2ba1c0cc70cc
+  role: audio_vae
+  required_paths:
+  - audio_vae/config.json
+  - audio_vae/diffusion_pytorch_model.safetensors
+input_schema:
+  prompt: true
+  image: false
+  video: false
+artifact_kind: generated_video
+artifact_filename: sana-video-2.5-fewstep.mp4
+execution:
+  environment: _unified
+  backend_stage: native_diffusion
+  runtime_status: released_checkpoint_h200_validated
+  integration_status: integrated
+  pipeline_binding: sana-video-2.5-fewstep
+  defaults:
+    height: 768
+    width: 1344
+    num_frames: 121
+    fps: 24
+    num_inference_steps: 8
+    guidance_scale: 1.0
+    prompt_mode: fast
+integration:
+  status: integrated
+notes:
+- Distilled 8-step or 4-step guidance-free joint audio-video generation on the
+  framework-owned joint-multimodal execution strategy.
+- Outputs 768x1344 24 fps video (120 frames after closing-frame trim) muxed
+  with 32 kHz stereo AAC audio.
+- 'Validated on NVIDIA H200 with full 16.9B few-step published weights (8 steps, 768x1344, 5.0s, 120 frames + 32 kHz stereo AAC): 0.000e+00 video-latent diff vs upstream NVlabs/Sana; 24.42s / 57.51 GB peak VRAM resident and 28.10s / 21.30 GB peak VRAM under offload_mode="block" (0.000e+00 diff vs resident).'

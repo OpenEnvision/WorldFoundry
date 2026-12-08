@@ -1,12 +1,12 @@
 {
-  "modelsListed": 259,
+  "modelsListed": 260,
   "benchmarksTotal": 75,
   "modelFamilies": [
     {
       "id": "video",
       "label": "Video",
       "blurb": "Text-, image-, and video-conditioned generation, editing, and audio-video systems.",
-      "count": 65,
+      "count": 66,
       "entries": [
         {
           "id": "allegro",
@@ -387,6 +387,14 @@
           "status": "runtime_ported",
           "aliases": [
             "sana"
+          ]
+        },
+        {
+          "id": "sana-video-2.5",
+          "name": "SANA-Video 2.5",
+          "status": "integrated",
+          "aliases": [
+            "sana-video-2.5"
           ]
         },
         {

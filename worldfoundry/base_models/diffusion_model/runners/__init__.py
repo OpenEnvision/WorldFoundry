@@ -10,6 +10,14 @@ Must not: put a runner factory on a recipe; implement a sampling loop in this fi
 from .autoregressive import AutoregressiveStream, AutoregressiveWindowRunner, WindowedDenoiser
 from .base import DualConditionGuidanceRunner, NativeDiffusionRunner, RunnerComponents
 from .chunked import ChunkedCacheDenoiser, ChunkedKVCacheRunner
+from .joint_multimodal import (
+    JointMultiModalComponents,
+    JointMultiModalDiffusionRunner,
+    MultiModalInitialization,
+    MultiModalLatentInitializer,
+    MultiModalScheduler,
+    MultiModalSchedulerStep,
+)
 from .multistage import (
     JointMultiStageDiffusionRunner,
     MultiModalLatentDecoder,
@@ -56,8 +64,14 @@ __all__ = [
     "InferenceStage",
     "InferenceStageGraph",
     "InferenceStageRunner",
+    "JointMultiModalComponents",
+    "JointMultiModalDiffusionRunner",
     "JointMultiStageDiffusionRunner",
+    "MultiModalInitialization",
     "MultiModalLatentDecoder",
+    "MultiModalLatentInitializer",
+    "MultiModalScheduler",
+    "MultiModalSchedulerStep",
     "MultiStageComponents",
     "MultiStageLatentInitializer",
     "NativeDiffusionRunner",

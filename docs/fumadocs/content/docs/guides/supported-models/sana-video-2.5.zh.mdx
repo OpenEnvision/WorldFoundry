@@ -1,0 +1,64 @@
+---
+title: "SANA-Video 2.5"
+description: "SANA-Video 2.5（英伟达）：原生 16.9B 768p 文生视频与同步 32 kHz 立体声音频（30 步基础与 8/4 步蒸馏）；已在 H200 完成 Runner 一致性验证；统一环境 `worldfoundry-unified-cu128`。"
+modelId: "sana-video-2.5"
+pageSource: authored
+---
+
+SANA-Video 2.5 是英伟达推出的 16.9B 联合音视频扩散 Transformer，支持生成 768p 24 fps 视频与同步 32 kHz 立体声音频。WorldFoundry 为 30 步基础模型（`sana-video-2.5`）和无 CFG 的 8/4 步蒸馏模型（`sana-video-2.5-fewstep`）提供原生配方。
+
+<ModelPaperFigures modelId="sana-video-2.5" locale="zh" />
+
+论文：[SANA-Video 2.5](https://arxiv.org/abs/2611.37711)（2026）。
+
+项目主页：[nvlabs.github.io/Sana/Video25](https://nvlabs.github.io/Sana/Video25/)。代码：[NVlabs/Sana](https://github.com/NVlabs/Sana)。
+
+<ModelCommandBuilder modelId="sana-video-2.5" locale="zh" />
+
+## 用来做什么
+
+使用 `sana-video-2.5` 生成 768x1344、24 fps、带同步 32 kHz 立体声音频的视频，或使用 `sana-video-2.5-fewstep` 进行无需分类器自由引导的 8 步或 4 步快速生成。
+
+模型将 40 层混合线性/Softmax 视频 Transformer（Block Attention Residuals、SwiGLU、3D RoPE）与 40 层 1D 音频 Transformer 在每一层通过时间对齐 RoPE 双向交叉注意力耦合。提示词通过拼接 Qwen3-VL-4B-Instruct 六个解码层 `(6, 12, 18, 24, 30, 36)` 的隐状态（`15360` 维）编码；视频潜变量由 LTX-2.3 diffusers VAE（步幅 `[8, 32, 32]`）解码，64 通道立体声音频潜变量复用 WorldFoundry 规范的 32 kHz MiniMax-H3 DAC+BigVGAN 音频 VAE 解码。
+
+任务：文生视频、音视频联合生成。别名：`sana-video2.5`、`sana-video25`、`sana-video-2.5-base`、`Efficient-Large-Model/SANA-Video_2.5`（蒸馏变体别名：`sana-video2.5-fewstep`、`sana-video25-fewstep`）。
+
+推荐评测：[VBench](/zh/docs/evaluation/benchmark-hub/vbench)（文生视频画质与时序一致性评测）。
+
+## 运行时契约
+
+输入：`prompt`（普通文本，或包含 `integrated_multimodal_description`、`overall_soundscape`、`non_diegetic_music` 三段的结构化提示词）。参数：`height`（`768`）、`width`（`1344`）、`num_frames`（`121`，裁剪尾帧后输出 `120` 帧）、`duration`、`fps`（`24`）、`num_inference_steps`（基础 `30`，少步 `8` 或 `4`）、`guidance_scale`（基础 `6.0`，少步 `1.0`）、`prompt_mode`（`fast` 或 `rewrite`）、`rewriter`、`lora_path`、`seed`。产物：含 32 kHz 立体声音频的 H.264/AAC `sana-video-2.5.mp4`（`sana-video-2.5-fewstep.mp4`）。
+
+WorldFoundry 通过框架自带的 `joint-multimodal` 执行策略绑定 `SanaVideo25Pipeline`（`sana-video-2.5`）与 `SanaVideo25FewStepPipeline`（`sana-video-2.5-fewstep`）。
+
+系列状态：**Runner 一致性已验证**。
+
+`prompt_mode` 默认为 `fast`，直接执行结构化提示词序列化，无需额外下载大语言模型；传入 `prompt_mode="rewrite"` 可使用 `Qwen/Qwen3-4B-Instruct-2507`（`rewriter="small"`）或 `Qwen/Qwen3-30B-A3B-Instruct-2507`（`rewriter="large"`）扩展简短提示词。加载时传入 `lora_path` 可将 SANA-Video 2.5 safetensors LoRA 适配器合并至 DiT 权重中。
+
+## 验证与限制
+
+Meta 设备构建与官方 `16,917,427,648` 参数 DiT 及 `261,468,160` 参数 32 秩 LoRA 拓扑完全一致。已在 NVIDIA H200 上使用完整 16.9B 发布权重（`768x1344`、`121 -> 120` 帧、`24 fps`、`5.0s`、`32 kHz` 立体声 AAC）完成端到端回放并与上游 `NVlabs/Sana`（`f348d414`）逐项核对：
+
+- **基础版（`sana-video-2.5`，30 步，CFG=6.0）：** 视频潜变量 `(1, 128, 16, 24, 42)` 最大/平均误差均为 `0.000e+00`，立体声音频波形平均误差 `3.103e-05`（最大 `1.545e-03`），常驻生成耗时 `97.23s`、峰值显存 `57.50 GB`。
+- **少步蒸馏版（`sana-video-2.5-fewstep`，8 步）：** 视频潜变量最大/平均误差均为 `0.000e+00`，立体声音频波形平均误差 `8.272e-06`（最大 `1.547e-03`），常驻生成耗时 `24.42s`、峰值显存 `57.51 GB`。
+- **逐层块卸载（`offload_mode="block"`）：** 与常驻模式逐位一致（视频潜变量与立体声音频最大误差均为 `0.000e+00`），峰值显存降至 `21.30 GB`（耗时 `28.10s`）。
+
+显存低于 64 GB 的单卡建议启用 `offload_mode="block"`（约 `21.3 GB` 峰值显存）。基础 DiT 权重与代码采用 Apache-2.0 协议；少步蒸馏权重与 MiniMax-H3 音频 VAE 受 MiniMax H3 Community License 约束。提示词自动改写（`prompt_mode="rewrite"`）需额外准备 Qwen3 文本改写模型。
+
+## 在 WorldFoundry 中运行
+
+使用 30 步基础模型或 8 步蒸馏变体生成 768p 音视频片段：
+
+```bash
+wf run sana-video-2.5 \
+  --pipeline.prompt "A street drummer plays a fast rhythm on plastic buckets at a busy crossing"
+
+wf run sana-video-2.5-fewstep \
+  --pipeline.prompt "A street drummer plays a fast rhythm on plastic buckets at a busy crossing"
+```
+
+使用 `scripts/setup/bootstrap_worldfoundry.sh` 准备统一的 `worldfoundry-unified-cu128` 环境。
+
+权重仓库：`Efficient-Large-Model/SANA-Video_2.5`、`Efficient-Large-Model/LTX-2.3-Diffusers` 与 `MiniMaxAI/MiniMax-H3`。准备环境并检查本地资产：`bash scripts/inference/prepare_model_infer.sh sana-video-2.5`；下载缺失的公开权重时加 `--download`。
+
+<ModelRelatedRecipes modelId="sana-video-2.5" locale="zh" />
