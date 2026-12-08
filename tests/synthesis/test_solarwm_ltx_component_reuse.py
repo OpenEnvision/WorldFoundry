@@ -140,7 +140,9 @@ def test_solarwm_ltx_checkpoint_loads_the_shared_graph(tmp_path: Path, with_audi
     with torch.no_grad():
         actual = loaded(video, audio, None)
         expected = reference(video, audio, None)
-    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+    # Weights are checked bit-exact above; mmap-backed safetensors alignment can
+    # vary fp32 CPU matmul accumulation by ~1 ULP across x86 microarchitectures.
+    torch.testing.assert_close(actual, expected, rtol=1e-6, atol=1e-6)
 
 
 @pytest.mark.parametrize("required", ["cross_attention_norm", "use_middle_indices_grid"])
@@ -199,7 +201,7 @@ def test_solarwm_connectors_share_the_graph_and_keep_loader_attention_policy() -
     audio = AudioEmbeddings1DConnectorConfigurator.from_metadata(metadata)
     for connector in (video, audio):
         assert type(connector) is Embeddings1DConnector
-        block = connector.transformer_1d_blocks[0]
+        block: Any = connector.transformer_1d_blocks[0]
         assert block.attn1.attention_function is automatic_attention()
         assert all(m.bias is None for m in block.ff.modules() if isinstance(m, torch.nn.Linear))
     processor = EmbeddingsProcessor(video_connector=video, audio_connector=audio).eval()

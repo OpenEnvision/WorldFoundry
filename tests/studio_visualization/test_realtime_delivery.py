@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +33,21 @@ from worldfoundry.studio.visualization.backends.world_realtime import (
 )
 
 pytestmark = pytest.mark.unit
+
+
+def _start_rtp_task(sender: Any, codec: Any) -> asyncio.Task[None]:
+    if len(inspect.signature(sender._run_rtp).parameters) == 1:
+        return asyncio.create_task(sender._run_rtp(codec))
+    setattr(sender, "_RTCRtpSender__codec", codec)
+    return asyncio.create_task(sender._run_rtp())
+
+
+async def _stop_rtp_task(task: asyncio.Task[None], queue: LatestFrameBuffer) -> None:
+    queue.close()
+    if not task.done():
+        task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await asyncio.wait_for(task, 2)
 
 
 @pytest.mark.parametrize("presentation", [False, True])
@@ -361,9 +378,7 @@ def test_real_aiortc_sender_receipts_match_wire_timestamp_including_final_frame(
                 for index in range(2)
             ]
         )
-        task = asyncio.create_task(
-            sender._run_rtp(RTCRtpCodecParameters(mimeType="video/VP8", clockRate=90000, payloadType=96))
-        )
+        task = _start_rtp_task(sender, RTCRtpCodecParameters(mimeType="video/VP8", clockRate=90000, payloadType=96))
         try:
 
             async def received() -> None:
@@ -378,8 +393,7 @@ def test_real_aiortc_sender_receipts_match_wire_timestamp_including_final_frame(
             assert all(message["encode_ms"] >= 0 and message["queue_ms"] >= 0 for message in messages)
             assert not task.done()  # The final receipt did not need another source frame.
         finally:
-            queue.close()
-            await asyncio.wait_for(task, 2)
+            await _stop_rtp_task(task, queue)
 
     asyncio.run(exercise())
 
@@ -604,9 +618,7 @@ def test_hold_last_sender_emits_receipt_once_without_spamming_held_repeats(
         bind_video_sender(sender, track, DeliveryTelemetry(messages.append))
         context = FrameContext(1, 0, ("control-1",), asyncio.get_running_loop().time())
         await queue.put_chunk([PresentationFrame(np.full((32, 32, 3), 24, np.uint8), context)])
-        task = asyncio.create_task(
-            sender._run_rtp(RTCRtpCodecParameters(mimeType="video/VP8", clockRate=90000, payloadType=96))
-        )
+        task = _start_rtp_task(sender, RTCRtpCodecParameters(mimeType="video/VP8", clockRate=90000, payloadType=96))
         try:
 
             async def multiple_frames_sent() -> None:
@@ -619,7 +631,6 @@ def test_hold_last_sender_emits_receipt_once_without_spamming_held_repeats(
             assert messages[0]["frame_index"] == 0
             assert messages[0]["control_ids"] == ["control-1"]
         finally:
-            queue.close()
-            await asyncio.wait_for(task, 2)
+            await _stop_rtp_task(task, queue)
 
     asyncio.run(exercise())

@@ -48,8 +48,12 @@ class MatrixGame4SelfAttention(CausalWanSelfAttention):
         kv_cache: dict[str, Tensor] | None = None,
         current_start: int = 0,
         cache_start: int | None = None,
+        *,
+        precomputed_rope: tuple[Tensor, Tensor] | None = None,
+        frame_seqlen_hint: int | None = None,
+        kv_plan: tuple[int, int] | None = None,
     ) -> Tensor:
-        del seq_lens, block_mask, cache_start
+        del seq_lens, block_mask, cache_start, precomputed_rope, frame_seqlen_hint, kv_plan
         if kv_cache is None or x.shape[0] != 1 or int(grid_sizes[0, 0]) != 1:
             raise ValueError("Matrix-Game 4 attention requires batch one, one latent and explicit KV")
         batch, tokens = x.shape[:2]
