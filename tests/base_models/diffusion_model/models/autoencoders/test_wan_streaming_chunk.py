@@ -75,7 +75,9 @@ def test_dense_and_streaming_decode_match_across_chunks_and_reset(kind: str) -> 
         assert pointers == [value.data_ptr() for value in decoder.cache if isinstance(value, torch.Tensor)]
         output = torch.cat((first, steady, last), dim=2)
         assert first.shape[2] == 5 and steady.shape[2] == last.shape[2] == 8
-        torch.testing.assert_close(output, expected, rtol=0, atol=0)
+        # Dense decode runs conv2 on T=6 while streaming runs conv2 per chunk;
+        # CPU conv3d reduction order can differ by ~2e-6 in fp32 across CPUs.
+        torch.testing.assert_close(output, expected, rtol=1e-5, atol=1e-5)
         for value in decoder.cache:
             if isinstance(value, torch.Tensor):
                 assert value.untyped_storage().nbytes() == value.numel() * value.element_size()
@@ -89,7 +91,7 @@ def test_dense_and_streaming_decode_match_across_chunks_and_reset(kind: str) -> 
         torch.testing.assert_close(decoder.decode(changed), changed_expected, rtol=0, atol=0)
         decoder.reset()
         repeated = torch.cat([decoder.decode(latents[:, :, :1]), decoder.decode(latents[:, :, 1:])], dim=2)
-        torch.testing.assert_close(repeated, output, rtol=0, atol=0)
+        torch.testing.assert_close(repeated, output, rtol=1e-5, atol=1e-5)
 
 
 @pytest.mark.gpu
@@ -175,8 +177,8 @@ def test_streaming_decode_failure_clears_partial_history_and_restarts(kind: str)
     torch.testing.assert_close(
         other.decode(-latents[:, :, 1:]),
         StreamingWanDecoder(vae).decode(-latents)[:, :, 1:],
-        rtol=0,
-        atol=0,
+        rtol=1e-5,
+        atol=1e-5,
     )
 
 

@@ -23,7 +23,7 @@ def bind_video_sender(sender: Any, track: Any, telemetry: DeliveryTelemetry) -> 
     next_encoded = sender._next_encoded_frame
     pending: tuple[Any, float, float] | None = None
 
-    async def next_frame(codec: Any) -> Any:
+    async def next_frame(*args: Any, **kwargs: Any) -> Any:
         nonlocal pending
         if pending is not None:
             context, queue_ms, encode_ms = pending
@@ -34,7 +34,7 @@ def bind_video_sender(sender: Any, track: Any, telemetry: DeliveryTelemetry) -> 
                 queue_ms=queue_ms,
                 encode_ms=encode_ms,
             )
-        encoded = await next_encoded(codec)
+        encoded = await next_encoded(*args, **kwargs)
         context = track.delivery_context
         if encoded is not None and context is not None:
             now = asyncio.get_running_loop().time()
