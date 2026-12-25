@@ -46,8 +46,8 @@ _TRANSLATION_LABELS = {
 _TRAJECTORY_ACTION_LABELS = {
     "w": (1, 0),
     "s": (2, 0),
-    "a": (3, 0),
-    "d": (4, 0),
+    "a": (4, 0),
+    "d": (3, 0),
     "j": (0, 2),
     "l": (0, 1),
     "i": (0, 3),
@@ -528,7 +528,7 @@ def select_adaln_actions(actions: Any, latent_indices: Any, *, device: Any = Non
 
 
 def one_hot_camera_actions_to_labels(one_hot: Any) -> np.ndarray:
-    """Map forward/backward/left/right one-hot rows to labels 0–8.
+    """Map forward/backward/right/left one-hot rows to labels 0–8.
 
     Combinations of the four translation bits become the WorldPlay
     9-way translation class (idle plus four cardinals plus four
