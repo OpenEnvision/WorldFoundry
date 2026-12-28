@@ -6,6 +6,11 @@ import numpy as np
 import pytest
 import torch
 
+from worldfoundry.core.geometry.trajectory import (
+    camera_trajectory_action_labels,
+    camera_trajectory_view_matrices,
+    discretize_camera_poses_to_actions,
+)
 from worldfoundry.core.geometry.transforms import (
     depth_to_world_points,
     quaternion_xyzw_to_rotation_matrix,
@@ -72,3 +77,14 @@ def test_quaternion_batched_half_turns_sign_and_scale_preserve_rotations(dtype):
     torch.testing.assert_close(quaternion_xyzw_to_rotation_matrix(restored), rotations, atol=1e-6, rtol=1e-6)
     identity = torch.eye(3, dtype=dtype).expand(2, 3, 3, 3)
     torch.testing.assert_close(rotations @ rotations.transpose(-1, -2), identity, atol=1e-6, rtol=1e-6)
+
+
+@pytest.mark.unit
+def test_worldplay_trajectory_labels_match_camera_poses() -> None:
+    pytest.importorskip("scipy")
+    trajectory = "w,s,a,d,j,l,i,k"
+    matrices = camera_trajectory_view_matrices(trajectory)
+    labels = camera_trajectory_action_labels(trajectory, num_frames=len(matrices))
+    # WorldPlay uses translation classes 4 for left and 3 for right.
+    assert labels.tolist() == [0, 9, 18, 36, 27, 2, 1, 3, 4]
+    np.testing.assert_array_equal(labels.numpy(), discretize_camera_poses_to_actions(matrices))
