@@ -12,6 +12,7 @@ ModelMixin/ConfigMixin are kept.
 """
 
 import json
+from typing import Literal, cast
 
 import torch
 import torch.nn as nn
@@ -23,7 +24,7 @@ from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model impo
 
 from .config import WAN22_LATENTS_MEAN, WAN22_LATENTS_STD
 
-__all__ = ["TurboVAED", "get_turbo_vaed"]
+__all__ = ["TurboVAED", "get_turbo_vaed", "load_turbo_vaed_safetensors"]
 
 
 def _eager_decode(*_args, **_kwargs):
@@ -150,7 +151,7 @@ class TurboVAEDConv2dSplitUpsampler(nn.Module):
             kernel_size=self.kernel_size,
             stride=1,
             padding=padding,
-            padding_mode=padding_mode,
+            padding_mode=cast(Literal["zeros", "reflect", "replicate", "circular"], padding_mode),
         )
 
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
@@ -169,7 +170,7 @@ class TurboVAEDCausalConv3d(nn.Module):
         stride: int | tuple[int, int, int] = 1,
         dilation: int | tuple[int, int, int] = 1,
         groups: int = 1,
-        padding_mode: str = "zeros",
+        padding_mode: Literal["zeros", "reflect", "replicate", "circular"] = "zeros",
         is_causal: bool = False,
     ):
         super().__init__()
@@ -217,7 +218,7 @@ class TurboVAEDCausalDepthwiseSeparableConv3d(nn.Module):
         kernel_size: int | tuple[int, int, int] = 3,
         stride: int | tuple[int, int, int] = 1,
         dilation: int | tuple[int, int, int] = 1,
-        padding_mode: str = "zeros",
+        padding_mode: Literal["zeros", "reflect", "replicate", "circular"] = "zeros",
         is_causal: bool = True,
     ):
         super().__init__()
@@ -710,7 +711,7 @@ class TurboVAED(ModelMixin, ConfigMixin):
 
     def _sliding_window_decode(self, z, output_offload=False):
         z_dtype = z.dtype
-        scale = self.scale
+        scale = [t.to(z.device) if isinstance(t, torch.Tensor) else t for t in self.scale]
         assert isinstance(scale[0], torch.Tensor), "scale[0] must be a tensor"
         z = z / scale[1].view(1, self.z_dim, 1, 1, 1) + scale[0].view(1, self.z_dim, 1, 1, 1)
         z = z.to(z_dtype)
@@ -813,7 +814,8 @@ def get_turbo_vaed(config_path, ckpt_path, device="cuda", weight_dtype=torch.flo
             new_state_dict[key] = value
     state_dict = new_state_dict
 
-    missing, unexpected = student.load_state_dict(state_dict, strict=False)
+    missing, _unexpected = cast(TurboVAED, student).load_state_dict(state_dict, strict=False)
+    student = cast(TurboVAED, student)
     if len(missing) > 0:
         sample_key = next(iter(state_dict.keys()))
         if not sample_key.startswith("decoder.") and not sample_key.startswith("encoder."):
@@ -825,3 +827,24 @@ def get_turbo_vaed(config_path, ckpt_path, device="cuda", weight_dtype=torch.flo
     student.eval()
     student.requires_grad_(False)
     return student
+
+
+def load_turbo_vaed_safetensors(
+    model_dir,
+    device: str | torch.device = "cuda",
+    weight_dtype: torch.dtype = torch.bfloat16,
+) -> TurboVAED:
+    """Load ``sand-ai/MAGI-2-TurboVAED`` from ``config.json`` and ``model.safetensors``."""
+    from pathlib import Path
+
+    from safetensors.torch import load_file
+
+    root = Path(model_dir).expanduser()
+    config = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    model = cast(TurboVAED, TurboVAED.from_config(config))
+    model.load_state_dict(load_file(str(root / "model.safetensors")))
+    model = model.to(device, dtype=weight_dtype)
+    model.set_scale_device(device)
+    model.eval()
+    model.requires_grad_(False)
+    return model

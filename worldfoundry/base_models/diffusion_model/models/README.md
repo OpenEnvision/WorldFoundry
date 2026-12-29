@@ -16,7 +16,7 @@ No sampling loop, pipeline, scheduler, or checkpoint download lives here.
 | `autoencoders/<family>/` | `LATENT_ENCODER` → `LatentEncoder`, `DECODER` → `LatentDecoder` | Image, video, and audio latent codecs |
 | `initializers/<family>` | `LATENT_INITIALIZER` → `LatentInitializer` | Initial noise and image/video-conditioned latents in each family's latent geometry; an initializer that implements `EncodedLatentInitializer` reuses the recipe's `LATENT_ENCODER` instead of loading its own VAE; `provided.py` (caller-supplied latents) and `video_conditioning.py` are shared |
 | `upsamplers/<family>/` | `LATENT_PROCESSOR` → `LatentProcessor` | LTX's spatial latent processor between resolution stages, and the HunyuanVideo 1.5 spatial upsampler used by its super-resolution pass |
-| `representations/<family>/` | not bound directly | Patchify and token-packing helpers shared by one family's roles (Cosmos3, LTX) |
+| `representations/<family>/` | not bound directly | Patchify, reference-media preprocessing, and token-packing helpers shared by one family's roles (Cosmos3, LTX, MAGI-2) |
 
 The assembler `isinstance`-checks each built component against its slot's Protocol.
 Components satisfy the Protocol structurally; there is no framework base class to inherit.
@@ -69,6 +69,7 @@ Families served by native recipes, with the model IDs registered in
 | Cosmos3 | `networks/cosmos3/`, `denoisers/cosmos3.py`, `encoders/cosmos3/`, `autoencoders/cosmos3/`, `initializers/cosmos3.py`, `representations/cosmos3/` | `cosmos3-nano`, `cosmos3-super` |
 | Gamma-World | `networks/gamma_world/`, `denoisers/gamma_world/`, `encoders/gamma_world/`, `autoencoders/gamma_world/`, `initializers/gamma_world/` | `gamma-world-causal-few-step`, `gamma-world-causal`, `gamma-world-bidirectional` |
 | SANA | `networks/sana/`, `denoisers/sana.py`, `denoisers/sana_refiner.py` (LTX-2 refiner for streaming), `denoisers/sana_video25.py`, `encoders/sana/` (Gemma-2, Qwen3-VL), `autoencoders/sana/` (DC-AE, audio-video codec), `initializers/sana.py`, `initializers/sana_video25.py` | `sana-wm`, `sana-wm-streaming`, `sana-video-2.5`, `sana-video-2.5-fewstep`, and the image, Sprint, ControlNet, video, and streaming IDs in `recipes/sana_variants.py` |
+| MAGI-2 | `networks/magi2/magi2_dit.py`, `networks/magi2/parallel.py`, `denoisers/magi2.py`, `encoders/magi2/` (Qwen3.5-27B joint encoder, prompt enhancement), `autoencoders/magi2/` (Wan2.2 VAE, TurboVAED, εar-VAE, media codec), `initializers/magi2.py`, `representations/magi2/` | `magi2` (`magi-2`, `sand-ai/MAGI-2`) |
 | Kandinsky 6 | `networks/kandinsky6/`, `denoisers/kandinsky6.py`, `encoders/kandinsky6/`, `autoencoders/kandinsky6/` | `kandinsky6-pro`, `kandinsky6-lite`, each also as `-distill` and `-pretrain` |
 | Step-Video | `networks/step_video/`, `denoisers/step_video.py`, `encoders/step_video/`, `autoencoders/step_video/`, `initializers/step_video.py` | `step-video-t2v` |
 | Vchitect 2 | `networks/vchitect/`, `denoisers/vchitect.py`, `encoders/vchitect.py`, `initializers/vchitect.py`, `autoencoders/sd3/` | `vchitect-2-t2v` |
@@ -85,7 +86,7 @@ Families whose pipelines or runtimes import components directly, without a recip
 | Family | Code | Callers |
 | --- | --- | --- |
 | Wan-derived world models | `networks/wan/variants/`, `encoders/wan/variants/`, `autoencoders/wan/variants/`, `denoisers/wan_causal_world.py`, `denoisers/wan_dreamx.py` | Runtimes under `worldfoundry/synthesis/` such as `matrix_game`, `video_x_fun`, `zing`, `lingbot_world`, `dreamx_world`, `inspatio_world`, `moverse`, and `versecrafter` |
-| MAGI-2 | `networks/magi2/`, `autoencoders/magi2/`, `encoders/magi2_qwen35.py`, `encoders/magi2_refiner.py` | `worldfoundry/pipelines/magi2/`, `../runners/magi2_refinement.py` |
+| MAGI-2 Preview | `networks/magi2/` (`preview_dit.py`, `refiner_dit.py`), `autoencoders/magi2/`, `encoders/magi2_qwen35.py`, `encoders/magi2_refiner.py` | `worldfoundry/pipelines/magi2/`, `../runners/magi2_refinement.py` |
 | MiniMax H3 (with Pika and Jing variants) | `networks/minimax_h3/`, `autoencoders/minimax_h3_*`, `encoders/minimax_h3_qwen3vl.py` | `worldfoundry/pipelines/minimax/`, `synthesis/visual_generation/xgen_jing` |
 | WorldCrafter, Helios | `networks/worldcrafter/`, `networks/helios/` | `../runners/worldcrafter*.py` and their synthesis runtimes |
 | Evoke | `networks/evoke/` | `synthesis/visual_generation/evoke` |

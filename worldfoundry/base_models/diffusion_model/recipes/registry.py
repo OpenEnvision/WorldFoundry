@@ -482,6 +482,15 @@ def default_native_diffusion_registry() -> NativeDiffusionRegistry:
                 "sana-video25-fewstep",
             ),
         ),
+        (
+            "magi2",
+            ".magi2",
+            "magi2_recipe",
+            (
+                "magi-2",
+                "sand-ai/MAGI-2",
+            ),
+        ),
     )
     for model_id, module_name, factory_name, aliases in entries:
         registry.register_lazy(

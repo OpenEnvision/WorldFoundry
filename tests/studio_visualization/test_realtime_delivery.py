@@ -369,7 +369,10 @@ def test_real_aiortc_sender_receipts_match_wire_timestamp_including_final_frame(
 
         queue = LatestFrameBuffer(maxsize=2)
         track = _build_video_track(frames=queue, fps=30, presentation_mode="real-frames")
-        sender = RTCRtpSender(track, cast(RTCDtlsTransport, SimpleNamespace(state="connected", _send_rtp=send_rtp)))
+        sender = RTCRtpSender(
+            track,
+            cast(RTCDtlsTransport, SimpleNamespace(state="connected", _send_rtp=send_rtp, _max_rtp_length=1200)),
+        )
         bind_video_sender(sender, track, DeliveryTelemetry(messages.append))
         now = asyncio.get_running_loop().time()
         await queue.put_chunk(
@@ -614,7 +617,10 @@ def test_hold_last_sender_emits_receipt_once_without_spamming_held_repeats(
 
         queue = LatestFrameBuffer(maxsize=2)
         track = _build_video_track(frames=queue, fps=100, presentation_mode="hold-last")
-        sender = RTCRtpSender(track, cast(RTCDtlsTransport, SimpleNamespace(state="connected", _send_rtp=send_rtp)))
+        sender = RTCRtpSender(
+            track,
+            cast(RTCDtlsTransport, SimpleNamespace(state="connected", _send_rtp=send_rtp, _max_rtp_length=1200)),
+        )
         bind_video_sender(sender, track, DeliveryTelemetry(messages.append))
         context = FrameContext(1, 0, ("control-1",), asyncio.get_running_loop().time())
         await queue.put_chunk([PresentationFrame(np.full((32, 32, 3), 24, np.uint8), context)])

@@ -22,6 +22,12 @@ Two-stage model: ``magi2_preview`` (low-res 40-layer 256-expert MoE DiT) →
 FA3 attention with per-head sinks, and an element-wise Fourier coord embedding.
 """
 
+from .magi2_dit import (
+    Magi2MHCConfig,
+    Magi2ModelConfig,
+    Magi2MoEConfig,
+    Magi2Transformer,
+)
 from .sampler import (
     CFGConfig,
     Magi2PreviewSampler,
@@ -31,7 +37,11 @@ from .sampler import (
 
 __all__: list[str] = [
     "CFGConfig",
+    "Magi2MHCConfig",
+    "Magi2MoEConfig",
+    "Magi2ModelConfig",
     "Magi2PreviewSampler",
     "Magi2SamplingConfig",
+    "Magi2Transformer",
     "ModelForward",
 ]
