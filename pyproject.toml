@@ -707,6 +707,7 @@ include-package-data = true
 "worldfoundry.synthesis.visual_generation.vid2world.csgo_utils" = ["test_split.txt"]
 "worldfoundry.base_models.diffusion_model.models.autoencoders.kandinsky6" = ["mmaudio/ext/bigvgan_v2/config.json"]
 "worldfoundry.base_models.diffusion_model.models.encoders.ltx" = ["prompts/*.txt"]
+"worldfoundry.base_models.diffusion_model.models.encoders.magi2.prompt_enhancement" = ["prompts/*.md"]
 "*" = ["*.npy", "*.npz"]
 "worldfoundry.cli.tui" = [
     "app.tcss",

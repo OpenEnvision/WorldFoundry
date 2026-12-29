@@ -24,6 +24,7 @@ from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model impo
 from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model import DupUp3D as DupUp3D
 from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model import RMS_norm as RMSNorm
 from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model import patchify as patchify
+from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.model import unpatchify as unpatchify
 from worldfoundry.base_models.diffusion_model.models.autoencoders.wan.reference_22 import Resample as Resample
 
 from .config import WAN22_LATENTS_MEAN, WAN22_LATENTS_STD
@@ -485,7 +486,7 @@ class WanVAE_(nn.Module):
                     feat_idx=self._enc_conv_idx,
                 )
                 out = torch.cat([out, out_], 2)
-        mu, log_var = self.conv1(out).chunk(2, dim=1)
+        mu, _log_var = self.conv1(out).chunk(2, dim=1)
         if isinstance(scale[0], torch.Tensor):
             mu = (mu - scale[0].view(1, self.z_dim, 1, 1, 1)) * scale[1].view(1, self.z_dim, 1, 1, 1)
         else:
@@ -493,17 +494,42 @@ class WanVAE_(nn.Module):
         self.clear_cache()
         return mu
 
+    def decode(self, z, scale):
+        self.clear_cache()
+        if isinstance(scale[0], torch.Tensor):
+            z = z / scale[1].view(1, self.z_dim, 1, 1, 1) + scale[0].view(1, self.z_dim, 1, 1, 1)
+        else:
+            z = z / scale[1] + scale[0]
+        iter_ = z.shape[2]
+        x = self.conv2(z)
+        for i in range(iter_):
+            self._conv_idx = [0]
+            if i == 0:
+                out = self.decoder(
+                    x[:, :, i : i + 1, :, :],
+                    feat_cache=self._feat_map,
+                    feat_idx=self._conv_idx,
+                    first_chunk=True,
+                )
+            else:
+                out_ = self.decoder(
+                    x[:, :, i : i + 1, :, :],
+                    feat_cache=self._feat_map,
+                    feat_idx=self._conv_idx,
+                )
+                out = torch.cat([out, out_], 2)
+        out = unpatchify(out, patch_size=2)
+        self.clear_cache()
+        return out
+
     def reparameterize(self, mu, log_var):
         std = torch.exp(0.5 * log_var)
         eps = torch.randn_like(std)
         return eps * std + mu
 
-    def sample(self, imgs, deterministic=False):
-        mu, log_var = self.encode(imgs)
-        if deterministic:
-            return mu
-        std = torch.exp(0.5 * log_var.clamp(-30.0, 20.0))
-        return mu + std * torch.randn_like(std)
+    def sample(self, imgs, deterministic=False, scale=None):
+        del deterministic
+        return self.encode(imgs, [0, 1] if scale is None else scale)
 
     def clear_cache(self):
         self._conv_num = count_conv3d(self.decoder)
@@ -591,6 +617,9 @@ class Wan2_2_VAE:
 
     def encode(self, video):
         return self.vae.encode(video, self.scale).float()
+
+    def decode(self, z):
+        return self.vae.decode(z, self.scale).float().clamp_(-1, 1)
 
     def to(self, *args, **kwargs):
         self.mean = self.mean.to(*args, **kwargs)
